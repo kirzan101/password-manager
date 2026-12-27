@@ -61,6 +61,12 @@ class CredentialController extends Controller
             ]);
         }
 
+        // default access for the current user as a moderator
+        $access = [[
+            'access_level' => \App\Helpers\Helper::CREDENTIAL_ACCESS_LEVEL_MODERATOR,
+            'profile_id' => $this->currentUser->getProfileId(),
+        ]];
+
         // $credentialDTO = CredentialDTO::fromRequest($request);
         $manageCredentialDTO = ManageCredentialDTO::fromArray([
             'owner_profile_id' => $this->currentUser->getProfileId(),
@@ -69,7 +75,8 @@ class CredentialController extends Controller
             'secret' => $request->input('secret') ?? '',
             'category' => $request->input('category'),
             'properties' => $request->input('properties'),
-            'is_favorite' => false
+            'is_favorite' => false,
+            'access' => $access,
         ]);
         $result = $this->credential->storeNewCredential($manageCredentialDTO);
 

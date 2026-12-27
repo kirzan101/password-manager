@@ -104,10 +104,14 @@ class CredentialResource extends JsonResource
         if (!$userGroupId) {
             return null;
         }
-
+        
         $credentialAccesses = $this->credentialAccesses()
-            ->where('profile_id', $profile->id)
-            ->where('user_group_id', $userGroupId)
+            ->when($profile->id, function ($query) use ($profile) {
+                $query->where('profile_id', $profile->id);
+            }) // Filter by profile ID if available
+            ->when($userGroupId, function ($query) use ($userGroupId) {
+                $query->orWhere('user_group_id', $userGroupId);
+            }) // Filter by user group ID if available
             ->pluck('access_level');
 
         if ($credentialAccesses->contains(

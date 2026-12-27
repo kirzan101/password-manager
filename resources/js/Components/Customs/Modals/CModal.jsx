@@ -33,7 +33,7 @@ const CModal = ({
 
     // use the titleIcon prop to get the corresponding icon component from the iconMap
     // uppercase the first letter of the titleIcon prop to match the key in the iconMap
-    const TitleIcon = titleIcon ? iconMap[titleIcon] : null;
+    const TitleIcon = titleIcon ? iconMap?.[titleIcon] : null;
 
     return (
         <Modal
@@ -54,7 +54,7 @@ const CModal = ({
                                 mb: 2,
                             }}
                         >
-                            {titleIcon && <TitleIcon />}
+                            {TitleIcon && <TitleIcon />}
 
                             {title && (
                                 <Typography

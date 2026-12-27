@@ -146,7 +146,7 @@ const CredentialCard = ({
                                 }}
                             >
                                 <Typography
-                                    variant="body2"
+                                    variant="button"
                                     color="text.secondary"
                                 >
                                     {formatLabel(key)}
