@@ -102,7 +102,11 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories, environm
     const handleCategoryChange = (category) => {
         if (!category) return;
 
-        setForm((prev) => ({ ...prev, category }));
+        setForm((prev) => ({
+            ...prev,
+            category,
+            environment: category === "network" ? "" : prev.environment,
+        }));
         setMainErrors((prev) => ({ ...prev, category: undefined }));
         setFields(defaultFields(category));
         setFieldErrors({});

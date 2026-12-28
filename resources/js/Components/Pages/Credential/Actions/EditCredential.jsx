@@ -38,7 +38,10 @@ const EditCredential = ({
             username: credential.username ?? "",
             notes: credential.notes ?? "",
             category: credential.category ?? "",
-            environment: credential.environment ?? "",
+            environment:
+                credential.category === "network"
+                    ? ""
+                    : credential.environment ?? "",
         };
         const initialFields = propertiesToFields(credential.properties);
         setForm({ ...initialForm, secret: "" });

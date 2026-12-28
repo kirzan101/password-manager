@@ -60,6 +60,15 @@ const CredentialCard = ({
     const pinned = fields.filter((f) => f.shown).map((f) => f.key);
     // fall back to every field when none are pinned
     const showed = pinned.length > 0 ? pinned : fields.map((f) => f.key);
+    const usernameValue = String(credential.username || "").trim();
+    const propertyRows = [
+        ...(usernameValue
+            ? [{ key: "username", value: usernameValue }]
+            : []),
+        ...showed
+            .filter((key) => key !== "username")
+            .map((key) => ({ key, value: data[key] })),
+    ];
 
     const { auth } = usePage().props;
     const canManageAccess = canManageCredentialAccess(
@@ -258,8 +267,8 @@ const CredentialCard = ({
                             }}
                         />
                     )}
-                    {showed.length > 0 ? (
-                        showed.map((key) => (
+                    {propertyRows.length > 0 ? (
+                        propertyRows.map(({ key, value }) => (
                             <Box
                                 key={key}
                                 sx={{
@@ -290,15 +299,15 @@ const CredentialCard = ({
                                         fontWeight={600}
                                         noWrap
                                     >
-                                        {String(data[key] || "—")}
+                                        {String(value || "—")}
                                     </Typography>
-                                    {data[key] && (
+                                    {value && (
                                         <Tooltip title="Copy">
                                             <IconButton
                                                 size="small"
                                                 onClick={() =>
                                                     onCopy(
-                                                        String(data[key]),
+                                                        String(value),
                                                         formatLabel(key),
                                                     )
                                                 }
