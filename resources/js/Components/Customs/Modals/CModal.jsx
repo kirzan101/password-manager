@@ -29,6 +29,10 @@ const CModal = ({
         boxShadow: 24,
         px: 4,
         py: 2,
+        maxHeight: "calc(100vh - 32px)",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
     };
 
     // use the titleIcon prop to get the corresponding icon component from the iconMap
@@ -52,6 +56,7 @@ const CModal = ({
                                 alignItems: "center",
                                 gap: 1,
                                 mb: 2,
+                                flexShrink: 0,
                             }}
                         >
                             {TitleIcon && <TitleIcon />}
@@ -78,7 +83,17 @@ const CModal = ({
                         </Typography>
                     )}
 
-                    {children}
+                    <Box
+                        sx={{
+                            minHeight: 0,
+                            display: "flex",
+                            flexDirection: "column",
+                            flex: 1,
+                            overflow: "hidden",
+                        }}
+                    >
+                        {children}
+                    </Box>
                 </Box>
             </Fade>
         </Modal>

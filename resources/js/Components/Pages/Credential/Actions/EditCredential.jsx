@@ -109,22 +109,37 @@ const EditCredential = ({
                 open={open}
                 onClose={handleClose}
             >
-                <form onSubmit={handleSubmit}>
-                    <FormCredential
-                        form={form}
-                        setForm={setForm}
-                        fields={fields}
-                        setFields={setFields}
-                        fieldErrors={fieldErrors}
-                        errors={{ ...errors, ...mainErrors }}
-                        environments={environments}
-                        secretPlaceholder="Leave blank to keep current secret"
-                    />
+                <form
+                    onSubmit={handleSubmit}
+                    style={{ height: "100%", minHeight: 0, display: "flex", flexDirection: "column" }}
+                >
+                    <Box
+                        sx={{
+                            minHeight: 0,
+                            flex: 1,
+                            overflowY: "auto",
+                            pr: 0.5,
+                        }}
+                    >
+                        <FormCredential
+                            form={form}
+                            setForm={setForm}
+                            fields={fields}
+                            setFields={setFields}
+                            fieldErrors={fieldErrors}
+                            errors={{ ...errors, ...mainErrors }}
+                            environments={environments}
+                            secretPlaceholder="Leave blank to keep current secret"
+                        />
+                    </Box>
                     <Box
                         sx={{
                             display: "flex",
                             justifyContent: "flex-end",
                             mt: 2,
+                            pt: 1,
+                            flexShrink: 0,
+                            bgcolor: "background.paper",
                         }}
                     >
                         <CButtonClose onClick={handleClose} />

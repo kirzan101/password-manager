@@ -67,6 +67,11 @@ const CredentialCard = ({
         auth?.user,
         can,
     );
+    const canDelete = Boolean(
+        auth?.user?.isAdmin ||
+        isCredentialOwner(credential, auth?.user) ||
+        (canManageAccess && can?.includes("delete-credentials")),
+    );
     const canShare = Boolean(
         auth?.user?.isAdmin ||
         isCredentialOwner(credential, auth?.user) ||
@@ -218,10 +223,7 @@ const CredentialCard = ({
                         />
                         <DeleteCredential
                             credential={credential}
-                            canDelete={Boolean(
-                                auth?.user?.isAdmin ||
-                                can?.includes("delete-credentials"),
-                            )}
+                            canDelete={canDelete}
                             onDelete={onSuccess}
                         />
                     </Stack>
@@ -244,9 +246,11 @@ const CredentialCard = ({
                                 borderRadius: 1,
                                 letterSpacing: "0.04em",
                                 boxShadow: (theme) =>
-                                    `0 4px 12px ${theme.palette.mode === "dark"
-                                        ? "rgba(0,0,0,0.35)"
-                                        : "rgba(19,41,75,0.12)"}`,
+                                    `0 4px 12px ${
+                                        theme.palette.mode === "dark"
+                                            ? "rgba(0,0,0,0.35)"
+                                            : "rgba(19,41,75,0.12)"
+                                    }`,
                                 ...environmentStyle,
                                 "& .MuiChip-label": {
                                     px: 1.25,

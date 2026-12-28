@@ -58,6 +58,7 @@ const FormProperties = ({
             </Stack>
             <LinearProgress
                 variant="determinate"
+                color="primaryAlt1"
                 value={progress}
                 sx={{ mb: 2, height: 8, borderRadius: 4 }}
             />
