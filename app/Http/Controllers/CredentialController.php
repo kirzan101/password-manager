@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\DTOs\CredentialDTO;
 use App\DTOs\ManageCredentialDTO;
 use App\Http\Requests\CredentialFormRequest;
+use App\Http\Requests\CredentialShareRequest;
 use App\Interfaces\ActivityLoggerInterface;
 use App\Interfaces\CredentialInterface;
 use App\Interfaces\CurrentUserInterface;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class CredentialController extends Controller
@@ -142,6 +144,89 @@ class CredentialController extends Controller
 
         // Log the activity
         $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'delete');
+
+        return $this->returnMessage($result);
+    }
+
+    /**
+     * Share the specified credential with a profile or user group.
+     */
+    public function share(CredentialShareRequest $request)
+    {
+        // Verify if the current user has permission to share
+        if (Gate::denies('share', new Credential())) {
+            return Inertia::render('Error', [
+                'code' => 403,
+                'message' => 'You do not have permission to share this credential.'
+            ]);
+        }
+
+        // ensure that either profile_id or user_group_id is provided
+        if (!$request->input('profile_id') && !$request->input('user_group_id')) {
+            return Inertia::render('Error', [
+                'code' => 400,
+                'message' => 'You must provide either a profile ID or a user group ID to share the credential.'
+            ]);
+        }
+
+        $credentialAccessDTO = \App\DTOs\CredentialAccessDTO::fromRequest($request);
+
+        $result = $this->credential->addAccessToCredential($credentialAccessDTO);
+
+        // Log the activity
+        $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'share');
+
+        return $this->returnMessage($result);
+    }
+
+    /**
+     * Revoke access to the specified credential from a profile or user group.
+     */
+    public function revokeAccess(int $credentialAccessId)
+    {
+        // Verify if the current user has permission to update the credential
+        if (Gate::denies('update', new Credential())) {
+            return Inertia::render('Error', [
+                'code' => 403,
+                'message' => 'You do not have permission to revoke access to this credential.'
+            ]);
+        }
+
+        $result = $this->credential->removeAccessToCredential($credentialAccessId);
+
+        // Clone the request and add the credential access ID for logging purposes
+        $request = clone request();
+        $request->merge(['credential_access_id' => $credentialAccessId]);
+
+        // Log the activity
+        $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'revokeAccess');
+
+        return $this->returnMessage($result);
+    }
+
+    /**
+     * Update access level for the specified credential access.
+     */
+    public function updateAccess(Request $request, int $credentialAccessId)
+    {
+        // Verify if the current user has permission to update the credential
+        if (Gate::denies('update', new Credential())) {
+            return Inertia::render('Error', [
+                'code' => 403,
+                'message' => 'You do not have permission to update access to this credential.'
+            ]);
+        }
+
+        $validated = $request->validate([
+            'access_level' => ['required', 'string', Rule::in(\App\Helpers\Helper::CREDENTIAL_ACCESS_LEVELS)],
+            'old_properties' => ['nullable', 'array'],
+        ]);
+        $accessLevel = $validated['access_level'];
+        $result = $this->credential->updateAccessLevelToCredential($credentialAccessId, $accessLevel);
+
+        // Log the activity
+        $request->merge(['credential_access_id' => $credentialAccessId]);
+        $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'updateAccess');
 
         return $this->returnMessage($result);
     }

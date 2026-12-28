@@ -10,6 +10,7 @@ const SearchProfile = ({
     setTargetId,
     error,
     setError,
+    disabled = false,
 }) => {
     const [profiles, setProfiles] = useState([]);
     const [selectedProfile, setSelectedProfile] = useState(null);
@@ -139,6 +140,7 @@ const SearchProfile = ({
         <Autocomplete
             fullWidth
             size="small"
+            disabled={disabled}
             open={open}
             onOpen={() => setOpen(true)}
             onClose={() => setOpen(false)}

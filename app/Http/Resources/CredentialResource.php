@@ -45,6 +45,7 @@ class CredentialResource extends JsonResource
             'current_user_access_level' => $this->currentUserAccessLevel(),
             'shared_profiles' => $this->sharedProfiles(),
             'shared_user_groups' => $this->sharedUserGroups(),
+            'owner_profile_id' => $this->owner_profile_id,
         ];
     }
 
@@ -149,12 +150,17 @@ class CredentialResource extends JsonResource
             ->with('profile')
             ->get()
             ->map(function ($access) {
-                return [
+                return $access->profile ? [
                     'id' => $access->profile->id,
                     'name' => $access->profile->getFullName(),
-                ];
+                    'avatar' => $access->profile->avatar ? route('uploads.show', ['path' => $access->profile->avatar]) : null,
+                    'initials' => $access->profile->getInitials(),
+                    'access_id' => $access->id,
+                    'access_level' => $access->access_level,
+                ] : null;
             })
             ->filter()
+            ->values()
             ->toArray();
     }
 
@@ -173,9 +179,12 @@ class CredentialResource extends JsonResource
                 return $access->userGroup ? [
                     'id' => $access->userGroup->id,
                     'name' => $access->userGroup->name,
+                    'access_id' => $access->id,
+                    'access_level' => $access->access_level,
                 ] : null;
             })
             ->filter()
+            ->values()
             ->toArray();
     }
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-    Avatar,
+    Alert,
     Box,
     Button,
     Chip,
@@ -20,14 +20,16 @@ import { CModal, CButtonClose } from "@/Components";
 import { ACCESS_LEVELS, getAccessLevel } from "./accessLevels";
 import SearchProfile from "./Searches/SearchProfile";
 import SearchUserGroup from "./Searches/SearchUserGroup";
+import AvatarUpload from "@/Components/Utilities/AvatarUpload";
+import { usePage } from "@inertiajs/react";
 
 /**
- * UI-only share dialog for a credential (no backend calls).
+ * Share dialog for a credential.
  *
  * Props:
- * - credential: { id, name }
- * - accesses: [{ id, profile_id?, user_group_id?, name, access_level }]
+ * - credential: { id, name, shared_profiles, shared_user_groups }
  * - canShare: boolean
+ * - canManageAccess: boolean
  * - onShare({ credential_id, target_type: "profile"|"user_group",
  *             profile_id?, user_group_id?, access_level })
  * - onChangeLevel(access, access_level)
@@ -35,8 +37,8 @@ import SearchUserGroup from "./Searches/SearchUserGroup";
  */
 const ShareCredential = ({
     credential,
-    accesses = [],
     canShare = true,
+    canManageAccess = false,
     onShare,
     onChangeLevel,
     onRevoke,
@@ -46,29 +48,74 @@ const ShareCredential = ({
     const [targetId, setTargetId] = useState("");
     const [level, setLevel] = useState("viewer");
     const [error, setError] = useState("");
+    const [sharing, setSharing] = useState(false);
+    const [accessPending, setAccessPending] = useState(false);
+    const [accessError, setAccessError] = useState("");
+    const busy = sharing || accessPending;
+
+    const page = usePage();
+    const currentProfileId = page.props.auth?.user?.profile_id;
+    const isOwner =
+        credential?.owner_profile_id != null &&
+        currentProfileId != null &&
+        String(credential.owner_profile_id) === String(currentProfileId);
+
+    const sharedTargets =
+        targetType === "profile"
+            ? (credential?.shared_profiles ?? [])
+            : (credential?.shared_user_groups ?? []);
+    const accesses = sharedTargets.map((target) => ({
+        id: target.access_id,
+        profile_id: targetType === "profile" ? target.id : null,
+        user_group_id: targetType === "user_group" ? target.id : null,
+        name: target.name,
+        avatar: target.avatar,
+        initials: target.initials,
+        access_level: target.access_level,
+    }));
 
     const handleClose = () => {
+        if (busy) return;
         setOpen(false);
         setTargetId("");
         setLevel("viewer");
         setError("");
+        setAccessError("");
     };
 
     const handleShare = () => {
+        if (busy) return;
         if (!targetId) {
             setError("Select who to share with");
             return;
         }
 
-        onShare?.({
-            credential_id: credential.id,
-            target_type: targetType,
-            profile_id: targetType === "profile" ? targetId : null,
-            user_group_id: targetType === "user_group" ? targetId : null,
-            access_level: level,
-        });
-        setTargetId("");
         setError("");
+        setSharing(true);
+        onShare(
+            {
+                credential_id: credential.id,
+                target_type: targetType,
+                profile_id: targetType === "profile" ? targetId : null,
+                user_group_id: targetType === "user_group" ? targetId : null,
+                access_level: level,
+            },
+            {
+                onSuccess: () => setTargetId(""),
+                onError: setError,
+                onFinish: () => setSharing(false),
+            },
+        );
+    };
+
+    const handleAccessOperation = (operation, ...args) => {
+        if (busy || !canManageAccess) return;
+        setAccessError("");
+        setAccessPending(true);
+        operation(...args, {
+            onError: setAccessError,
+            onFinish: () => setAccessPending(false),
+        });
     };
 
     const selected = getAccessLevel(level);
@@ -105,7 +152,9 @@ const ShareCredential = ({
                         return (
                             <Box
                                 key={l.value}
-                                onClick={() => setLevel(l.value)}
+                                onClick={() => {
+                                    if (!busy) setLevel(l.value);
+                                }}
                                 sx={{
                                     flex: 1,
                                     p: 1.5,
@@ -148,6 +197,7 @@ const ShareCredential = ({
                     <Chip
                         icon={<GroupsIcon />}
                         label="Group"
+                        disabled={busy}
                         color={
                             targetType === "user_group" ? "primary" : "default"
                         }
@@ -159,6 +209,7 @@ const ShareCredential = ({
                     <Chip
                         icon={<PersonIcon />}
                         label="Person"
+                        disabled={busy}
                         color={targetType === "profile" ? "primary" : "default"}
                         onClick={() => {
                             setTargetType("profile");
@@ -179,6 +230,7 @@ const ShareCredential = ({
                             setTargetId={setTargetId}
                             error={error}
                             setError={setError}
+                            disabled={busy}
                         />
                     ) : (
                         <SearchProfile
@@ -187,9 +239,15 @@ const ShareCredential = ({
                             setTargetId={setTargetId}
                             error={error}
                             setError={setError}
+                            disabled={busy}
                         />
                     )}
-                    <Button variant="contained" onClick={handleShare}>
+                    <Button
+                        variant="contained"
+                        onClick={handleShare}
+                        loading={sharing}
+                        disabled={busy}
+                    >
                         Share
                     </Button>
                 </Stack>
@@ -202,10 +260,28 @@ const ShareCredential = ({
                 >
                     Who has access ({accesses.length})
                 </Typography>
-                <Stack spacing={1}>
+                {accessError && (
+                    <Alert severity="error" sx={{ mb: 1 }}>
+                        {accessError}
+                    </Alert>
+                )}
+                <Stack
+                    spacing={1}
+                    role="region"
+                    aria-label="Who has access"
+                    tabIndex={accesses.length > 0 ? 0 : undefined}
+                    sx={{ maxHeight: "min(240px, 30vh)", overflowY: "auto" }}
+                >
                     {accesses.length === 0 && (
-                        <Typography variant="body2" color="text.secondary">
-                            Not shared with anyone yet.
+                        <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            align="center"
+                            sx={{ width: "100%" }}
+                        >
+                            {targetType === "profile"
+                                ? "Not shared with any person yet."
+                                : "Not shared with any group yet."}
                         </Typography>
                     )}
                     {accesses.map((a) => {
@@ -223,13 +299,17 @@ const ShareCredential = ({
                                     borderRadius: 3,
                                 }}
                             >
-                                <Avatar sx={{ width: 32, height: 32 }}>
-                                    {a.user_group_id ? (
-                                        <GroupsIcon fontSize="small" />
-                                    ) : (
-                                        <PersonIcon fontSize="small" />
-                                    )}
-                                </Avatar>
+                                <AvatarUpload
+                                    avatarUrl={a.avatar}
+                                    initials={a.initials}
+                                    fallbackIcon={
+                                        a.user_group_id ? (
+                                            <GroupsIcon fontSize="small" />
+                                        ) : undefined
+                                    }
+                                    size={32}
+                                    disabled
+                                />
                                 <Typography
                                     variant="body2"
                                     fontWeight={600}
@@ -242,8 +322,13 @@ const ShareCredential = ({
                                     select
                                     size="small"
                                     value={a.access_level}
+                                    disabled={busy || !canManageAccess}
                                     onChange={(e) =>
-                                        onChangeLevel?.(a, e.target.value)
+                                        handleAccessOperation(
+                                            onChangeLevel,
+                                            a,
+                                            e.target.value,
+                                        )
                                     }
                                     sx={{ minWidth: 130 }}
                                     color={l?.color}
@@ -257,13 +342,28 @@ const ShareCredential = ({
                                         </MenuItem>
                                     ))}
                                 </TextField>
-                                <Tooltip title="Revoke access">
-                                    <IconButton
-                                        size="small"
-                                        onClick={() => onRevoke?.(a)}
-                                    >
-                                        <DeleteOutlinedIcon fontSize="small" />
-                                    </IconButton>
+                                <Tooltip
+                                    title={
+                                        isOwner
+                                            ? "Owners cannot revoke access"
+                                            : !canManageAccess
+                                              ? "You can't revoke access"
+                                            : "Revoke access"
+                                    }
+                                >
+                                    <span>
+                                        <IconButton
+                                            size="small"
+                                            disabled={
+                                                busy || isOwner || !canManageAccess
+                                            }
+                                            onClick={() =>
+                                                handleAccessOperation(onRevoke, a)
+                                            }
+                                        >
+                                            <DeleteOutlinedIcon fontSize="small" />
+                                        </IconButton>
+                                    </span>
                                 </Tooltip>
                             </Stack>
                         );
@@ -273,7 +373,7 @@ const ShareCredential = ({
                 <Box
                     sx={{ display: "flex", justifyContent: "flex-end", mt: 2 }}
                 >
-                    <CButtonClose onClick={handleClose} />
+                    <CButtonClose onClick={handleClose} disabled={busy} />
                 </Box>
             </CModal>
         </>

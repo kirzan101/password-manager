@@ -55,4 +55,12 @@ class CredentialPolicy extends BasePolicy
     {
         return $this->canDo($user, Helper::ACTION_TYPE_DELETE, $credential);
     }
+
+    /**
+     * Determine whether the user can share the model.
+     */
+    public function share(User $user, Credential $credential): bool
+    {
+        return $this->canDo($user, 'share', $credential);
+    }
 }

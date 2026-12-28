@@ -12,6 +12,7 @@ import {
 } from "@mui/material";
 import KeyIcon from "@mui/icons-material/Key";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import { router, usePage } from "@inertiajs/react";
 import { CATEGORY_ICONS } from "../categoryIcons";
 import EditCredential from "../Actions/EditCredential";
 import ShareCredential from "../Share/ShareCredential";
@@ -32,6 +33,57 @@ const CredentialCard = ({
     const pinned = fields.filter((f) => f.shown).map((f) => f.key);
     // fall back to every field when none are pinned
     const showed = pinned.length > 0 ? pinned : fields.map((f) => f.key);
+
+    const { auth } = usePage().props;
+    const canShare = auth?.user?.isAdmin || can?.includes("share-credentials");
+    const canManageAccess =
+        auth?.user?.isAdmin || can?.includes("update-credentials");
+
+    const accessVisitOptions = (
+        { onSuccess: onCompleted, onError, onFinish },
+        action,
+    ) => ({
+        preserveScroll: true,
+        onSuccess: async (page) => {
+            if (page.props.flash?.success) {
+                await onSuccess?.();
+                onCompleted?.();
+            } else {
+                onError(page.props.flash?.error || `Unable to ${action}.`);
+            }
+        },
+        onError: (errors) => {
+            onError(Object.values(errors)[0] || `Unable to ${action}.`);
+        },
+        onCancel: () => onError(`Request to ${action} was cancelled.`),
+        onFinish,
+    });
+
+    const onShare = (data, callbacks) => {
+        router.post(
+            "/credentials/share",
+            data,
+            accessVisitOptions(callbacks, "share this credential"),
+        );
+    };
+
+    const onChangeLevel = (access, accessLevel, callbacks) => {
+        router.put(
+            `/credentials/update-access/${access.id}`,
+            {
+                access_level: accessLevel,
+                old_properties: { access_level: access.access_level },
+            },
+            accessVisitOptions(callbacks, "update access"),
+        );
+    };
+
+    const onRevoke = (access, callbacks) => {
+        router.delete(
+            `/credentials/revoke-access/${access.id}`,
+            accessVisitOptions(callbacks, "revoke access"),
+        );
+    };
 
     return (
         <Card
@@ -120,9 +172,14 @@ const CredentialCard = ({
                             errors={errors}
                             onSuccess={onSuccess}
                         />
-                        {/* TODO: pass accesses/profiles/userGroups and the
-                            onShare/onChangeLevel/onRevoke handlers */}
-                        <ShareCredential credential={credential} />
+                        <ShareCredential
+                            credential={credential}
+                            canShare={canShare}
+                            canManageAccess={canManageAccess}
+                            onShare={onShare}
+                            onChangeLevel={onChangeLevel}
+                            onRevoke={onRevoke}
+                        />
                     </Stack>
                 </Box>
 

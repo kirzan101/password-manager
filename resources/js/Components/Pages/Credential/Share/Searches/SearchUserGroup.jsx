@@ -10,6 +10,7 @@ const SearchUserGroup = ({
     setTargetId,
     error,
     setError,
+    disabled = false,
 }) => {
     const [targets, setTargets] = useState([]);
     const [selectedTarget, setSelectedTarget] = useState(null);
@@ -139,6 +140,7 @@ const SearchUserGroup = ({
         <Autocomplete
             fullWidth
             size="small"
+            disabled={disabled}
             open={open}
             onOpen={() => setOpen(true)}
             onClose={() => setOpen(false)}

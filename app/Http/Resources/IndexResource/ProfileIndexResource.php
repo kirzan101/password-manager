@@ -16,6 +16,7 @@ class ProfileIndexResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'avatar' => $this->avatar ? route('uploads.show', ['path' => $this->avatar]) : null,
             'full_name' => $this->getFullName(),
             'name' => $this->getName(1),
             'first_name' => $this->first_name,

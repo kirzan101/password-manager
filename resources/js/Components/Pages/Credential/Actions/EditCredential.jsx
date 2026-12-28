@@ -19,19 +19,25 @@ const EditCredential = ({ credential, errors = {}, can = [], onSuccess }) => {
     const [fields, setFields] = useState([]);
     const [fieldErrors, setFieldErrors] = useState({});
     const [mainErrors, setMainErrors] = useState({});
+    const [oldProperties, setOldProperties] = useState(null);
 
     const canUpdate = can.includes("update-credentials");
 
     const handleOpen = () => {
         if (!canUpdate) return;
-        setForm({
+        const initialForm = {
             name: credential.name ?? "",
             username: credential.username ?? "",
-            secret: "", // blank keeps the current secret
             notes: credential.notes ?? "",
             category: credential.category ?? "",
+        };
+        const initialFields = propertiesToFields(credential.properties);
+        setForm({ ...initialForm, secret: "" });
+        setFields(initialFields);
+        setOldProperties({
+            ...initialForm,
+            properties: fieldsToProperties(initialFields),
         });
-        setFields(propertiesToFields(credential.properties));
         setFieldErrors({});
         setMainErrors({});
         setOpen(true);
@@ -58,6 +64,7 @@ const EditCredential = ({ credential, errors = {}, can = [], onSuccess }) => {
                 _method: "PUT",
                 ...form,
                 properties: fieldsToProperties(fields),
+                old_properties: oldProperties,
             },
             {
                 onSuccess: () => {
