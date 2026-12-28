@@ -6,7 +6,7 @@ import AlertTransaction from "@/Components/Utilities/AlertTransaction";
 import CardList from "./Components/CardList";
 import AddCredential from "./Actions/AddCredential";
 
-const CredentialContent = ({ flash, errors, can, categories }) => {
+const CredentialContent = ({ flash, errors, can, categories, environments }) => {
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [refreshKey, setRefreshKey] = useState(0);
@@ -53,6 +53,7 @@ const CredentialContent = ({ flash, errors, can, categories }) => {
                         can={can}
                         onSuccess={refreshTable}
                         categories={categories}
+                        environments={environments}
                     />
                     <ToggleButtonGroup
                         exclusive
@@ -106,6 +107,7 @@ const CredentialContent = ({ flash, errors, can, categories }) => {
                 can={can}
                 errors={errors}
                 listing={listing}
+                environments={environments}
                 queryParams={debouncedSearch ? { search: debouncedSearch } : {}}
             />
         </CBoxContent>

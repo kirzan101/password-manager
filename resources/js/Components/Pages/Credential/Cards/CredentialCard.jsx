@@ -33,19 +33,53 @@ const CredentialCard = ({
     can,
     errors,
     onSuccess,
+    environments = [],
 }) => {
     const Icon = CATEGORY_ICONS[credential.category] || KeyIcon;
+    const environment = String(credential.environment || "").toLowerCase();
+    const environmentStyle =
+        environment === "live"
+            ? {
+                  backgroundColor: "secondary.main",
+                  color: "secondary.contrastText",
+                  borderColor: "secondary.main",
+              }
+            : environment === "uat"
+              ? {
+                    backgroundColor: "accent.main",
+                    color: "accent.contrastText",
+                    borderColor: "accent.main",
+                }
+              : {
+                    backgroundColor: "primary.main",
+                    color: "primary.contrastText",
+                    borderColor: "primary.main",
+                };
     const fields = propertiesToFields(credential.properties);
     const data = Object.fromEntries(fields.map((f) => [f.key, f.value]));
     const pinned = fields.filter((f) => f.shown).map((f) => f.key);
     // fall back to every field when none are pinned
     const showed = pinned.length > 0 ? pinned : fields.map((f) => f.key);
+    const usernameValue = String(credential.username || "").trim();
+    const propertyRows = [
+        ...(usernameValue
+            ? [{ key: "username", value: usernameValue }]
+            : []),
+        ...showed
+            .filter((key) => key !== "username")
+            .map((key) => ({ key, value: data[key] })),
+    ];
 
     const { auth } = usePage().props;
     const canManageAccess = canManageCredentialAccess(
         credential,
         auth?.user,
         can,
+    );
+    const canDelete = Boolean(
+        auth?.user?.isAdmin ||
+        isCredentialOwner(credential, auth?.user) ||
+        (canManageAccess && can?.includes("delete-credentials")),
     );
     const canShare = Boolean(
         auth?.user?.isAdmin ||
@@ -186,6 +220,7 @@ const CredentialCard = ({
                             can={can}
                             errors={errors}
                             onSuccess={onSuccess}
+                            environments={environments}
                         />
                         <ShareCredential
                             credential={credential}
@@ -197,10 +232,7 @@ const CredentialCard = ({
                         />
                         <DeleteCredential
                             credential={credential}
-                            canDelete={Boolean(
-                                auth?.user?.isAdmin ||
-                                    can?.includes("delete-credentials"),
-                            )}
+                            canDelete={canDelete}
                             onDelete={onSuccess}
                         />
                     </Stack>
@@ -209,8 +241,34 @@ const CredentialCard = ({
                 <Divider />
 
                 <Stack spacing={0}>
-                    {showed.length > 0 ? (
-                        showed.map((key) => (
+                    {environment && (
+                        <Chip
+                            size="small"
+                            label={environment}
+                            variant="filled"
+                            sx={{
+                                textTransform: "capitalize",
+                                fontWeight: 700,
+                                height: 28,
+                                minWidth: 82,
+                                border: "1px solid",
+                                borderRadius: 1,
+                                letterSpacing: "0.04em",
+                                boxShadow: (theme) =>
+                                    `0 4px 12px ${
+                                        theme.palette.mode === "dark"
+                                            ? "rgba(0,0,0,0.35)"
+                                            : "rgba(19,41,75,0.12)"
+                                    }`,
+                                ...environmentStyle,
+                                "& .MuiChip-label": {
+                                    px: 1.25,
+                                },
+                            }}
+                        />
+                    )}
+                    {propertyRows.length > 0 ? (
+                        propertyRows.map(({ key, value }) => (
                             <Box
                                 key={key}
                                 sx={{
@@ -241,15 +299,15 @@ const CredentialCard = ({
                                         fontWeight={600}
                                         noWrap
                                     >
-                                        {String(data[key] || "—")}
+                                        {String(value || "—")}
                                     </Typography>
-                                    {data[key] && (
+                                    {value && (
                                         <Tooltip title="Copy">
                                             <IconButton
                                                 size="small"
                                                 onClick={() =>
                                                     onCopy(
-                                                        String(data[key]),
+                                                        String(value),
                                                         formatLabel(key),
                                                     )
                                                 }

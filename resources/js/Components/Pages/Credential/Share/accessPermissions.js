@@ -6,9 +6,19 @@ export const isCredentialOwner = (credential, user) =>
 export const canManageCredentialAccess = (credential, user, permissions = []) =>
     Boolean(
         user?.isAdmin ||
-            isCredentialOwner(credential, user) ||
-            (permissions?.includes("update-credentials") &&
-                ["editor", "moderator"].includes(
-                    credential?.current_user_access_level,
-                )),
+        isCredentialOwner(credential, user) ||
+        (permissions?.includes("update-credentials") &&
+            ["editor", "moderator"].includes(
+                credential?.current_user_access_level,
+            )),
+    );
+
+export const canDeleteCredential = (credential, user, permissions = []) =>
+    Boolean(
+        user?.isAdmin ||
+        isCredentialOwner(credential, user) ||
+        (permissions?.includes("delete-credentials") &&
+            ["editor", "moderator"].includes(
+                credential?.current_user_access_level,
+            )),
     );

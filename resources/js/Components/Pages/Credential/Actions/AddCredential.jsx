@@ -20,7 +20,7 @@ import {
 } from "../categoryDefaults";
 import { router } from "@inertiajs/react";
 
-const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
+const AddCredential = ({ flash, errors, can, sx, onSuccess, categories, environments }) => {
     const [open, setOpen] = useState(false);
     const [btnDisabled, setBtnDisabled] = useState(false);
 
@@ -34,6 +34,7 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
         secret: "",
         notes: "",
         category: "",
+        environment: "",
         properties: {},
     });
 
@@ -46,6 +47,7 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
             secret: "",
             notes: "",
             category: "",
+            environment: "",
             properties: {},
         });
         setFields([]);
@@ -100,7 +102,11 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
     const handleCategoryChange = (category) => {
         if (!category) return;
 
-        setForm((prev) => ({ ...prev, category }));
+        setForm((prev) => ({
+            ...prev,
+            category,
+            environment: category === "network" ? "" : prev.environment,
+        }));
         setMainErrors((prev) => ({ ...prev, category: undefined }));
         setFields(defaultFields(category));
         setFieldErrors({});
@@ -117,14 +123,25 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
                 open={open}
                 onClose={() => setOpen(false)}
             >
-                <form onSubmit={handleSubmit}>
-                    <CFormRow sx={{ mb: 2 }}>
+                <form
+                    onSubmit={handleSubmit}
+                    style={{ height: "100%", minHeight: 0, display: "flex", flexDirection: "column" }}
+                >
+                    <Box
+                        sx={{
+                            minHeight: 0,
+                            flex: 1,
+                            overflowY: "auto",
+                            pr: 0.5,
+                        }}
+                    >
+                        <CFormRow sx={{ mb: 2 }}>
                         <CFormGrid size={{ xs: 12 }}>
                             <ToggleButtonGroup
                                 exclusive
                                 fullWidth
                                 size="small"
-                                color="primary"
+                                color="primaryAlt1"
                                 value={form.category || null}
                                 onChange={(_, value) =>
                                     handleCategoryChange(value)
@@ -159,24 +176,29 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
                                 </Box>
                             )}
                         </CFormGrid>
-                    </CFormRow>
+                        </CFormRow>
 
-                    <FormCredential
-                        form={form}
-                        setForm={setForm}
-                        fields={fields}
-                        setFields={setFields}
-                        fieldErrors={fieldErrors}
-                        errors={{ ...errors, ...mainErrors }}
-                        isReadonly={false}
-                        categories={categories}
-                    />
+                        <FormCredential
+                            form={form}
+                            setForm={setForm}
+                            fields={fields}
+                            setFields={setFields}
+                            fieldErrors={fieldErrors}
+                            errors={{ ...errors, ...mainErrors }}
+                            isReadonly={false}
+                            categories={categories}
+                            environments={environments}
+                        />
+                    </Box>
 
                     <Box
                         sx={{
                             display: "flex",
                             justifyContent: "flex-end",
                             mt: 2,
+                            pt: 1,
+                            flexShrink: 0,
+                            bgcolor: "background.paper",
                         }}
                     >
                         <CButtonClose onClick={() => setOpen(false)} />

@@ -58,6 +58,7 @@ const FormProperties = ({
             </Stack>
             <LinearProgress
                 variant="determinate"
+                color="primaryAlt1"
                 value={progress}
                 sx={{ mb: 2, height: 8, borderRadius: 4 }}
             />
@@ -106,6 +107,7 @@ const FormProperties = ({
                             }
                         >
                             <IconButton
+                                tabIndex={-1}
                                 size="small"
                                 color={field.shown ? "warning" : "default"}
                                 onClick={() =>
@@ -121,6 +123,7 @@ const FormProperties = ({
                         </Tooltip>
                         <Tooltip title="Remove field">
                             <IconButton
+                                tabIndex={-1}
                                 size="small"
                                 onClick={() => removeField(field.id)}
                             >

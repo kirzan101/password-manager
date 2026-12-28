@@ -102,5 +102,7 @@ export const validateMain = (form) => {
     const errors = {};
     if (!String(form.name ?? "").trim()) errors.name = "Name is required";
     if (!form.category) errors.category = "Category is required";
+    if (form.category !== "network" && !form.environment)
+        errors.environment = "Environment is required";
     return errors;
 };

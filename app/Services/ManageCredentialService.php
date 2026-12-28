@@ -213,6 +213,7 @@ class ManageCredentialService implements ManageCredentialInterface
             'secret' => $manageCredentialDTO->secret,
             'is_favorite' => $manageCredentialDTO->is_favorite,
             'category' => $manageCredentialDTO->category,
+            'environment' => $manageCredentialDTO->environment,
             'properties' => $manageCredentialDTO->properties,
             'created_by' => $manageCredentialDTO->created_by ?? $this->currentUser->getProfileId(),
             'updated_by' => $manageCredentialDTO->updated_by ?? $this->currentUser->getProfileId(),

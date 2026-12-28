@@ -27,6 +27,7 @@ const CardList = ({
     initialPageSize = 10,
     onSuccess,
     listing = "individual",
+    environments = [],
 }) => {
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -298,6 +299,7 @@ const CardList = ({
                                 copyDisabled={copyingSecretId !== null}
                                 can={can}
                                 errors={errors}
+                                environments={environments}
                                 onSuccess={fetchData}
                             />
                         </Grid>

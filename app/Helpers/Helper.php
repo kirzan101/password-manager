@@ -214,4 +214,13 @@ class Helper
     const CREDENTIAL_CATEGORY_DATABASE = 'database';
     const CREDENTIAL_CATEGORY_APPLICATION = 'application';
     const CREDENTIAL_CATEGORY_NETWORK = 'network';
+
+    const CREDENTIAL_ENVIRONMENTS = [
+        'DEVELOPMENT',
+        'UAT',
+        'LIVE',
+    ];
+    const CREDENTIAL_ENV_DEVELOPMENT = 'DEVELOPMENT';
+    const CREDENTIAL_ENV_UAT = 'UAT';
+    const CREDENTIAL_ENV_LIVE = 'LIVE';
 }
