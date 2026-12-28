@@ -56,6 +56,7 @@ class CredentialFormRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'group' => ['nullable', 'string', 'max:255'],
             'username' => ['nullable', 'string', 'max:255'],
             'secret' => ['nullable', 'string'],
             'category' => ['required', 'string'],

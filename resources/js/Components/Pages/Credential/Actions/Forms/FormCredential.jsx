@@ -40,6 +40,18 @@ const FormCredential = ({
             </CFormGrid>
             <CFormGrid size={{ xs: 12 }}>
                 <CTextField
+                    label="Group (optional)"
+                    id="group"
+                    name="group"
+                    value={form.group ?? ""}
+                    onChange={handleChange("group")}
+                    error={!!errors.group}
+                    helperText={errors.group}
+                    isReadonly={isReadonly}
+                />
+            </CFormGrid>
+            <CFormGrid size={{ xs: 12 }}>
+                <CTextField
                     label="Username"
                     id="username"
                     name="username"

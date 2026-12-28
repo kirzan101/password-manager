@@ -14,6 +14,7 @@ Built for rapid development with clean architecture, SOLID principles, and the R
 -   Repository pattern for clean separation of concerns
 -   SOLID principles for maintainable code
 -   Modular and scalable project structure
+-   Credentials can be assigned an optional group in the add/edit form. Group names are trimmed and stored in lowercase; existing credentials without a group appear under Ungrouped. Switch between individual and grouped views on the Credentials page.
 
 ---
 

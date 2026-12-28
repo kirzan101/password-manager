@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import axios from "@/Utilities/axios";
-import { Alert, Grid, Snackbar } from "@mui/material";
+import { Alert, Button, Card, CardActionArea, CardContent, Grid, Snackbar, Typography } from "@mui/material";
 import EmptyResult from "@/Components/Utilities/EmptyResult";
 import CredentialCard from "../Cards/CredentialCard";
 
@@ -11,6 +11,7 @@ const CardList = ({
     queryParams = {},
     initialPageSize = 10,
     onSuccess,
+    listing = "individual",
 }) => {
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -18,6 +19,7 @@ const CardList = ({
     const [sortModel, setSortModel] = useState([{ field: "id", sort: "desc" }]);
     const [notification, setNotification] = useState(null);
     const [notificationKey, setNotificationKey] = useState(0);
+    const [selectedGroup, setSelectedGroup] = useState(null);
 
     const showNotification = useCallback((message, severity = "success") => {
         setNotification({ message, severity });
@@ -33,7 +35,7 @@ const CardList = ({
         setLoading(true);
 
         try {
-            const response = await axios.get("credentials/accessible", {
+            const response = await axios.get(listing === "group" ? "credentials/grouped" : "credentials/accessible", {
                 params: {
                     page: paginationModel.page + 1,
                     per_page: paginationModel.pageSize,
@@ -58,11 +60,16 @@ const CardList = ({
         JSON.stringify(sortModel),
         JSON.stringify(queryParams),
         showNotification,
+        listing,
     ]);
 
     useEffect(() => {
         fetchData();
     }, [fetchData]);
+
+    useEffect(() => {
+        setSelectedGroup(null);
+    }, [listing, JSON.stringify(queryParams)]);
 
     /**
      * Copy a regular field directly to the clipboard.
@@ -134,13 +141,40 @@ const CardList = ({
         }
     };
 
+    const selected = selectedGroup === null
+        ? null
+        : rows.find((group) => group.group === selectedGroup.value);
+    const credentials = listing === "group" ? (selected?.credentials ?? []) : rows;
+
     return (
         <>
-            {!loading && rows.length === 0 ? (
+            {listing === "group" && selectedGroup !== null && (
+                <Button onClick={() => setSelectedGroup(null)} sx={{ mb: 2 }}>
+                    Back to groups
+                </Button>
+            )}
+            {!loading && (listing === "group" && selectedGroup === null ? rows.length === 0 : credentials.length === 0) ? (
                 <EmptyResult />
+            ) : listing === "group" && selectedGroup === null ? (
+                <Grid container spacing={2}>
+                    {rows.map((group) => (
+                        <Grid key={JSON.stringify([group.group])} size={{ xs: 12, sm: 6, lg: 4 }}>
+                            <Card variant="outlined">
+                                <CardActionArea onClick={() => setSelectedGroup({ value: group.group })}>
+                                    <CardContent>
+                                        <Typography variant="h6">{group.group ?? "Ungrouped"}</Typography>
+                                        <Typography color="text.secondary">
+                                            {group.credentials.length} credentials
+                                        </Typography>
+                                    </CardContent>
+                                </CardActionArea>
+                            </Card>
+                        </Grid>
+                    ))}
+                </Grid>
             ) : (
                 <Grid container spacing={2}>
-                    {rows.map((credential) => (
+                    {credentials.map((credential) => (
                         <Grid key={credential.id} size={{ xs: 12, sm: 6, lg: 4 }}>
                             <CredentialCard
                                 credential={credential}

@@ -16,6 +16,7 @@ class ManageCredentialDTO extends AuditableDTO
         public readonly ?string $category = null,
         public readonly ?array $properties = null,
         public readonly ?array $access = null,
+        public readonly ?string $group = null,
         ?int $id = null,
         ?int $created_by = null,
         ?int $updated_by = null

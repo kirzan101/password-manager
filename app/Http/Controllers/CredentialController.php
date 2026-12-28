@@ -74,6 +74,7 @@ class CredentialController extends Controller
         $manageCredentialDTO = ManageCredentialDTO::fromArray([
             'owner_profile_id' => $this->currentUser->getProfileId(),
             'name' => $request->input('name'),
+            'group' => $request->input('group'),
             'username' => $request->input('username') ?? '',
             'secret' => $request->input('secret') ?? '',
             'category' => $request->input('category'),
@@ -108,6 +109,7 @@ class CredentialController extends Controller
         $manageCredentialDTO = ManageCredentialDTO::fromArray([
             'owner_profile_id' => $existing->owner_profile_id,
             'name' => $request->input('name'),
+            'group' => $request->exists('group') ? $request->input('group') : $existing->group,
             'username' => $request->input('username') ?? '',
             'secret' => $request->input('secret') ?: $existing->secret,
             'category' => $request->input('category'),

@@ -29,6 +29,7 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
     const [mainErrors, setMainErrors] = useState({});
     const [form, setForm] = useState({
         name: "",
+        group: "",
         username: "",
         secret: "",
         notes: "",
@@ -40,6 +41,7 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
     const handleResetForm = () => {
         setForm({
             name: "",
+            group: "",
             username: "",
             secret: "",
             notes: "",
