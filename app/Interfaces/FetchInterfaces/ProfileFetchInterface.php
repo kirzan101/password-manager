@@ -26,4 +26,15 @@ interface ProfileFetchInterface
      * @return ModelResponse The response containing the profile data.
      */
     public function showProfile(int $profileId, ?string $resourceClass = null): ModelResponse;
+
+    /**
+     * Fetch profiles available for sharing for a given credential.
+     *
+     * @param int $credentialId The ID of the credential.
+     * @param array $request Optional parameters for filtering or pagination.
+     * @param bool $isPaginated Whether to paginate the results.
+     * @param class-string<\Illuminate\Http\Resources\Json\JsonResource>|null $resourceClass The resource class to transform the results.
+     * @return PaginateResponse|CollectionResponse The response containing the list of profiles available for sharing.
+     */
+    public function availableForSharing(int $credentialId, array $request = [], bool $isPaginated = false, ?string $resourceClass = null): PaginateResponse|CollectionResponse;
 }

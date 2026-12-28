@@ -45,6 +45,11 @@ class UserGroupFetchService implements UserGroupFetchInterface
                 $query->where('id', $request['id']);
             }
 
+            // Exclude specific user group IDs if provided in the request
+            if (array_key_exists('except_ids', $request) && !empty($request['except_ids'])) {
+                $query->whereNotIn('id', $request['except_ids']);
+            }
+
             if (!empty($request['search'])) {
                 $search = $request['search'];
                 $query->where(function ($q) use ($search) {
@@ -104,6 +109,63 @@ class UserGroupFetchService implements UserGroupFetchInterface
             $code = $this->httpCode($th);
 
             return ModelResponse::error($code, Helper::ERROR, $th->getMessage());
+        }
+    }
+
+    /**
+     * Fetch user groups available for sharing for a given credential.
+     *
+     * @param int $credentialId
+     * @param array $request
+     * @param bool $isPaginated
+     * @param class-string<\Illuminate\Http\Resources\Json\JsonResource>|null $resourceClass
+     * @return PaginateResponse|CollectionResponse
+     */
+    public function availableForSharing(int $credentialId, array $request = [], bool $isPaginated = false, ?string $resourceClass = null): PaginateResponse|CollectionResponse
+    {
+        try {
+            $credentialAccessUserGroupIds = \App\Models\CredentialAccess::where('credential_id', $credentialId)
+                ->whereNotNull('user_group_id')
+                ->pluck('user_group_id');
+
+            $query = $this->fetch->indexQuery(UserGroup::class)
+                ->whereNotIn('id', $credentialAccessUserGroupIds);
+
+            if ($resourceClass !== null && isset($resourceClass::$relations)) {
+                $query->with($resourceClass::$relations ?? []);
+            }
+
+            if (!empty($request['search'])) {
+                $search = $request['search'];
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            }
+
+            if ($isPaginated) {
+                $allowedFields = (new UserGroup())->getFillable();
+
+                [
+                    'per_page' => $per_page,
+                    'sort_by' => $sort_by,
+                    'sort' => $sort,
+                    'current_page' => $current_page
+                ] = $this->paginateFilter($request, $allowedFields);
+
+                Paginator::currentPageResolver(fn() => $current_page ?? 1);
+
+                $userGroups = $query->orderBy($sort_by, $sort)->paginate($per_page);
+                return PaginateResponse::success(200, Helper::SUCCESS, 'Successfully fetched!', $userGroups);
+            } else {
+                $userGroups = $query->get();
+                return CollectionResponse::success(200, Helper::SUCCESS, 'Successfully fetched!', $userGroups);
+            }
+        } catch (\Throwable $th) {
+            $code = $this->httpCode($th);
+
+            return CollectionResponse::error($code, Helper::ERROR, $th->getMessage());
         }
     }
 }

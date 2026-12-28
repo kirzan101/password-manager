@@ -5,17 +5,20 @@ namespace App\Http\Controllers;
 use App\DTOs\CredentialDTO;
 use App\DTOs\ManageCredentialDTO;
 use App\Http\Requests\CredentialFormRequest;
+use App\Http\Requests\CredentialShareRequest;
 use App\Interfaces\ActivityLoggerInterface;
 use App\Interfaces\CredentialInterface;
 use App\Interfaces\CurrentUserInterface;
 use App\Interfaces\ManageCredentialInterface;
 use App\Models\Credential;
+use App\Models\CredentialAccess;
 use App\Traits\ReturnMessageTrait;
 use App\Traits\ReturnModulePermissionTrait;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class CredentialController extends Controller
@@ -61,13 +64,22 @@ class CredentialController extends Controller
             ]);
         }
 
+        // default access for the current user as a moderator
+        $access = [[
+            'access_level' => \App\Helpers\Helper::CREDENTIAL_ACCESS_LEVEL_MODERATOR,
+            'profile_id' => $this->currentUser->getProfileId(),
+        ]];
+
         // $credentialDTO = CredentialDTO::fromRequest($request);
         $manageCredentialDTO = ManageCredentialDTO::fromArray([
             'owner_profile_id' => $this->currentUser->getProfileId(),
             'name' => $request->input('name'),
-            'username' => $request->input('username'),
-            'secret' => $request->input('secret'),
-            'is_favorite' => false
+            'username' => $request->input('username') ?? '',
+            'secret' => $request->input('secret') ?? '',
+            'category' => $request->input('category'),
+            'properties' => $request->input('properties'),
+            'is_favorite' => false,
+            'access' => $access,
         ]);
         $result = $this->credential->storeNewCredential($manageCredentialDTO);
 
@@ -90,7 +102,19 @@ class CredentialController extends Controller
             ]);
         }
 
-        $manageCredentialDTO = ManageCredentialDTO::fromRequest($request);
+        $existing = Credential::findOrFail($id);
+
+        // A blank secret keeps the stored one
+        $manageCredentialDTO = ManageCredentialDTO::fromArray([
+            'owner_profile_id' => $existing->owner_profile_id,
+            'name' => $request->input('name'),
+            'username' => $request->input('username') ?? '',
+            'secret' => $request->input('secret') ?: $existing->secret,
+            'category' => $request->input('category'),
+            'properties' => $request->input('properties'),
+            'is_favorite' => $existing->is_favorite,
+            'created_by' => $existing->created_by,
+        ]);
         $result = $this->credential->updateCredential($manageCredentialDTO, $id);
 
         // Log the activity
@@ -121,6 +145,88 @@ class CredentialController extends Controller
 
         // Log the activity
         $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'delete');
+
+        return $this->returnMessage($result);
+    }
+
+    /**
+     * Share the specified credential with a profile or user group.
+     */
+    public function share(CredentialShareRequest $request)
+    {
+        $credential = Credential::findOrFail($request->validated('credential_id'));
+        Gate::authorize('share', $credential);
+
+        // ensure that either profile_id or user_group_id is provided
+        if (!$request->input('profile_id') && !$request->input('user_group_id')) {
+            return Inertia::render('Error', [
+                'code' => 400,
+                'message' => 'You must provide either a profile ID or a user group ID to share the credential.'
+            ]);
+        }
+
+        $credentialAccessDTO = \App\DTOs\CredentialAccessDTO::fromRequest($request);
+
+        $result = $this->credential->addAccessToCredential($credentialAccessDTO);
+
+        // Log the activity
+        $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'share');
+
+        return $this->returnMessage($result);
+    }
+
+    /**
+     * Revoke access to the specified credential from a profile or user group.
+     */
+    public function revokeAccess(int $credentialAccessId)
+    {
+        $access = CredentialAccess::with('credential')->findOrFail($credentialAccessId);
+        $credential = $access->credential;
+        abort_if(!$credential, 404);
+        Gate::authorize('manageAccess', $credential);
+
+        $profileId = Auth::user()?->profile?->id;
+        abort_if(
+            $profileId !== null &&
+                $credential->owner_profile_id !== null &&
+                $access->profile_id !== null &&
+                (string) $profileId === (string) $credential->owner_profile_id &&
+                (string) $profileId === (string) $access->profile_id,
+            403,
+            'You cannot revoke your own owner access.',
+        );
+
+        $result = $this->credential->removeAccessToCredential($credentialAccessId);
+
+        // Clone the request and add the credential access ID for logging purposes
+        $request = clone request();
+        $request->merge(['credential_access_id' => $credentialAccessId]);
+
+        // Log the activity
+        $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'revokeAccess');
+
+        return $this->returnMessage($result);
+    }
+
+    /**
+     * Update access level for the specified credential access.
+     */
+    public function updateAccess(Request $request, int $credentialAccessId)
+    {
+        $access = CredentialAccess::with('credential')->findOrFail($credentialAccessId);
+        abort_if(!$access->credential, 404);
+        Gate::authorize('manageAccess', $access->credential);
+
+        $validated = $request->validate([
+            'access_level' => ['required', 'string', Rule::in(\App\Helpers\Helper::CREDENTIAL_ACCESS_LEVELS)],
+            'old_properties' => ['nullable', 'array'],
+        ]);
+        $accessLevel = $validated['access_level'];
+        $result = $this->credential->updateAccessLevelToCredential($credentialAccessId, $accessLevel);
+
+        // Log the activity
+        $request->merge(['credential_access_id' => $credentialAccessId]);
+        $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'updateAccess');
 
         return $this->returnMessage($result);
     }

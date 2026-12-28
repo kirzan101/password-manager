@@ -195,7 +195,7 @@ class Helper
      */
     const CREDENTIAL_ACCESS_LEVELS = [
         'viewer', // can only view the credential
-        'editor', // can view and edit the credential
+        'editor', // can view, edit, and manage access to the credential
         'moderator' // can manage the credential, including changing access levels
     ];
     const CREDENTIAL_ACCESS_LEVEL_VIEWER = 'viewer';        // 3
@@ -207,7 +207,9 @@ class Helper
         'database',
         'application',
         'network',
+        'account',
     ];
+    const CREDENTIAL_CATEGORY_ACCOUNT = 'account';
     const CREDENTIAL_CATEGORY_SERVER = 'server';
     const CREDENTIAL_CATEGORY_DATABASE = 'database';
     const CREDENTIAL_CATEGORY_APPLICATION = 'application';

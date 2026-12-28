@@ -27,6 +27,7 @@ const OUTPUT_SIZE = 750; // change this if you want a different output size (in 
  * Props:
  *  - avatarUrl  {string}                  Current avatar URL shown in the trigger.
  *  - initials   {string}                  Fallback text shown when avatarUrl is empty.
+ *  - fallbackIcon {ReactNode}             Fallback icon when no avatar or initials are available.
  *  - onChange   {(blob, dataUrl) => void} Called with the cropped Blob and a JPEG data URL.
  *  - size       {number}                  Diameter of the trigger avatar in px. Default: 96.
  *  - disabled   {boolean}                 Disables upload interaction. Default: false.
@@ -36,6 +37,7 @@ const OUTPUT_SIZE = 750; // change this if you want a different output size (in 
 const AvatarUpload = ({
     avatarUrl,
     initials,
+    fallbackIcon,
     onChange,
     size = 96,
     disabled = false,
@@ -358,7 +360,7 @@ const AvatarUpload = ({
                         ...avatarSx,
                     })}
                 >
-                    {!avatarUrl && initials ? initials : null}
+                    {!avatarUrl ? initials || fallbackIcon : null}
                 </Avatar>
                 <Box
                     className="avatar-upload-overlay"

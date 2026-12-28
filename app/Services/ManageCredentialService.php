@@ -63,7 +63,7 @@ class ManageCredentialService implements ManageCredentialInterface
                     $this->ensureSuccess($responseAccess->toArray(), 'Failed to store credential access');
                 }
 
-                return ModelResponse::success(201, Helper::SUCCESS, 'Manage credential created successfully!', $credential, $credential->id);
+                return ModelResponse::success(201, Helper::SUCCESS, 'Credential created successfully!', $credential, $credential->id);
             });
         } catch (\Throwable $th) {
             $code = $this->httpCode($th);
@@ -89,7 +89,7 @@ class ManageCredentialService implements ManageCredentialInterface
                 $credential = $response->getData();
                 $this->ensureModel($credential, 'Failed to retrieve updated credential');
 
-                return ModelResponse::success(200, Helper::SUCCESS, 'Manage credential updated successfully!', $credential, $credential->id);
+                return ModelResponse::success(200, Helper::SUCCESS, 'Credential updated successfully!', $credential, $credential->id);
             });
         } catch (\Throwable $th) {
             $code = $this->httpCode($th);
@@ -107,10 +107,14 @@ class ManageCredentialService implements ManageCredentialInterface
     {
         try {
             return DB::transaction(function () use ($credentialId) {
+                // remove any associated access details for the credential before deleting it
+                $response = $this->credentialAccess->deleteAccessByCredentialId($credentialId);
+                $this->ensureSuccess($response->toArray(), 'Failed to delete credential access');
+
                 $response = $this->crdential->deleteCredential($credentialId);
                 $this->ensureSuccess($response->toArray(), 'Failed to delete credential');
 
-                return ModelResponse::success(200, Helper::SUCCESS, 'Manage credential deleted successfully!', null, $credentialId);
+                return ModelResponse::success(200, Helper::SUCCESS, 'Credential deleted successfully!', null, $credentialId);
             });
         } catch (\Throwable $th) {
             $code = $this->httpCode($th);

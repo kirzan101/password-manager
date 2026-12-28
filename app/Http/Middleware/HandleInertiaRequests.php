@@ -90,6 +90,7 @@ class HandleInertiaRequests extends Middleware
                     'isFirstLogin' => (bool) $auth->is_first_login,
                     'type' => $profile?->type,
                     'accessibleModules' => $this->userModule->getAccessibleModules($profileId),
+                    'profile_id' => $profileId,
                 ],
             ] : null,
             'token' => $auth ? $auth->api_token : null,

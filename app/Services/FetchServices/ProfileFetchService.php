@@ -37,6 +37,11 @@ class ProfileFetchService implements ProfileFetchInterface
                 $query->with($resourceClass::$relations ?? []);
             }
 
+            // Exclude specific profile IDs if provided in the request
+            if (array_key_exists('except_ids', $request) && !empty($request['except_ids'])) {
+                $query->whereNotIn('id', $request['except_ids']);
+            }
+
             if (!empty($request['search'])) {
                 $search = $request['search'];
                 $query->where(function ($q) use ($search) {
@@ -97,6 +102,63 @@ class ProfileFetchService implements ProfileFetchInterface
             $code = $this->httpCode($th);
 
             return ModelResponse::error($code, Helper::ERROR, $th->getMessage());
+        }
+    }
+
+    /**
+     * Fetch profiles available for sharing for a given credential.
+     *
+     * @param int $credentialId
+     * @param array $request
+     * @param bool $isPaginated
+     * @param class-string<\Illuminate\Http\Resources\Json\JsonResource>|null $resourceClass
+     * @return PaginateResponse|CollectionResponse
+     */
+    public function availableForSharing(int $credentialId, array $request = [], bool $isPaginated = false, ?string $resourceClass = null): PaginateResponse|CollectionResponse
+    {
+        try {
+            $credentialAccessProfileIds = \App\Models\CredentialAccess::where('credential_id', $credentialId)
+                ->whereNotNull('profile_id')
+                ->pluck('profile_id');
+
+            $query = $this->fetch->indexQuery(Profile::class)
+                ->whereNotIn('id', $credentialAccessProfileIds);
+
+            if ($resourceClass !== null && isset($resourceClass::$relations)) {
+                $query->with($resourceClass::$relations ?? []);
+            }
+
+            if (!empty($request['search'])) {
+                $search = $request['search'];
+                $query->where(function ($q) use ($search) {
+                    $q->where('first_name', 'like', "%{$search}%")
+                        ->orWhere('middle_name', 'like', "%{$search}%")
+                        ->orWhere('last_name', 'like', "%{$search}%")
+                        ->orWhere('nickname', 'like', "%{$search}%");
+                });
+            }
+
+            if ($isPaginated) {
+                $allowedFields = (new Profile())->getFillable();
+
+                [
+                    'per_page' => $per_page,
+                    'sort_by' => $sort_by,
+                    'sort' => $sort,
+                    'current_page' => $current_page
+                ] = $this->paginateFilter($request, $allowedFields);
+
+                Paginator::currentPageResolver(fn() => $current_page ?? 1);
+
+                $profiles = $query->orderBy($sort_by, $sort)->paginate($per_page);
+                return PaginateResponse::success(200, Helper::SUCCESS, 'Successfully fetched!', $profiles);
+            } else {
+                $profiles = $query->get();
+                return CollectionResponse::success(200, Helper::SUCCESS, 'Successfully fetched!', $profiles);
+            }
+        } catch (\Throwable $th) {
+            $code = $this->httpCode($th);
+            return CollectionResponse::error($code, Helper::ERROR, $th->getMessage());
         }
     }
 }

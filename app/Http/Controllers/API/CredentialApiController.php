@@ -8,13 +8,15 @@ use App\Http\Resources\CredentialResource;
 use App\Interfaces\FetchInterfaces\CredentialFetchInterface;
 use Illuminate\Http\Request;
 use App\Data\ApiResponse;
-use App\Interfaces\ManageCredentialInterface;
+use App\Helpers\ErrorHelper;
+use App\Helpers\Helper;
+use App\Models\Credential;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class CredentialApiController extends Controller
 {
     public function __construct(
-        private CredentialFetchInterface $credentialFetch,
-        private ManageCredentialInterface $credential
+        private CredentialFetchInterface $credentialFetch
     ) {}
 
     /**
@@ -85,12 +87,69 @@ class CredentialApiController extends Controller
         );
     }
 
-    public function reveal(int $credentialId)
+    /**
+     * Reveal the secret of a credential by ID.
+     */
+    public function reveal(Request $request, int $credentialId)
     {
-        $secret = $this->credential->revealCredentialSecret($credentialId);
+        $credential = Credential::accessibleTo($request->user()?->profile)
+            ->findOrFail($credentialId);
 
         return response()->json([
-            'secret' => $secret,
+            'secret' => $credential->secret,
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * Display a listing of accessible credentials for the current profile or user group.
+     */
+    public function accessible(Request $request)
+    {
+        // Set default pagination and sorting
+        $request->merge([
+            'per_page' => $request->input('per_page', 10),
+            'sort_by' => $request->input('sort_by', 'id'),
+            'sort' => $request->input('sort', 'desc'),
         ]);
+
+        $result = $this->credentialFetch->accessibleCredentials($request->toArray(), true, CredentialResource::class);
+
+        $data = $result->data;
+        $code = $result->code;
+        $status = $result->status;
+        $message = $result->message;
+
+        if ($status !== Helper::SUCCESS) {
+            return new ApiResponse(
+                data: [
+                    'code' => $code,
+                    'status' => $status,
+                    'message' => ErrorHelper::productionErrorMessage($code, $message),
+                ],
+                code: $code,
+            );
+        }
+
+        if (!$data instanceof LengthAwarePaginator) {
+            throw new \UnexpectedValueException('Expected paginated credentials.');
+        }
+
+        return new ApiResponse(
+            data: [
+                'data' => CredentialResource::collection($data->all()),
+                'additional_data' => [],
+                'per_page' => $data->perPage(),
+                'current_page' => $data->currentPage(),
+                'total' => $data->total(),
+                'last_page' => $data->lastPage(),
+                'search' => $request->input('search'),
+                'sort_by' => $request->input('sort_by'),
+                'sort' => $request->input('sort'),
+                'code' => $code,
+                'status' => $status,
+                'message' => $message
+            ],
+            code: $code,
+        );
     }
 }

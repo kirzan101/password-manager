@@ -103,4 +103,63 @@ class CredentialFetchService extends BaseFetchService implements CredentialFetch
             return ModelResponse::error($code, Helper::ERROR, $th->getMessage());
         }
     }
+
+    /**
+     * Fetch accessible credentials for the current profile or user group with optional pagination and resource class.
+     *
+     * @param array $request
+     * @param bool $isPaginated
+     * @param class-string<\Illuminate\Http\Resources\Json\JsonResource>|null $resourceClass
+     * @return PaginateResponse|CollectionResponse
+     */
+    public function accessibleCredentials(array $request = [], bool $isPaginated = false, ?string $resourceClass = null): PaginateResponse|CollectionResponse
+    {
+        try {
+            $query = $this->indexQuery(Credential::class)
+                ->accessibleTo(\Illuminate\Support\Facades\Auth::user()?->profile);
+
+            if ($resourceClass !== null && isset($resourceClass::$relations)) {
+                $query->with($resourceClass::$relations ?? []);
+            }
+
+            // Category filter
+            if (isset($request['category']) && !empty($request['category'])) {
+                $query->where('category', $request['category']);
+            }
+
+            //Search filter
+            if (isset($request['search']) && !empty($request['search'])) {
+                $search = $request['search'];
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%");
+                });
+            }
+
+            if ($isPaginated) {
+                $allowedFields = (new Credential())->getFillable();
+
+                [
+                    'per_page' => $per_page,
+                    'sort_by' => $sort_by,
+                    'sort' => $sort,
+                    'current_page' => $current_page
+                ] = $this->paginateFilter($request, $allowedFields);
+
+                // Manually set the current page
+                Paginator::currentPageResolver(fn() => $current_page ?? 1);
+
+                $credentials = $query->orderBy($sort_by, $sort)->paginate($per_page);
+                return PaginateResponse::success(200, Helper::SUCCESS, 'Successfully fetched!', $credentials);
+            } else {
+                $credentials = $query->get();
+                return CollectionResponse::success(200, Helper::SUCCESS, 'Successfully fetched!', $credentials);
+            }
+        } catch (\Throwable $th) {
+            report($th);
+            $code = $this->httpCode($th);
+
+            return CollectionResponse::error($code, Helper::ERROR, $th->getMessage());
+        }
+    }
 }

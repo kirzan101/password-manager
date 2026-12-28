@@ -20,7 +20,7 @@ class PermissionSeeder extends Seeder
             [
                 'module' => 'credentials',
                 'icon' => 'VpnKeyIcon',
-                'types' => ['create', 'view', 'update', 'delete'],
+                'types' => ['create', 'view', 'update', 'delete', 'share'],
                 'order' => 1,
                 'category' => null,
             ],

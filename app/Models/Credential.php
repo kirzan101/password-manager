@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -101,5 +102,25 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     public function credentialAccesses(): HasMany
     {
         return $this->hasMany(CredentialAccess::class, 'credential_id');
+    }
+
+    public function scopeAccessibleTo(Builder $query, ?Profile $profile): Builder
+    {
+        if (!$profile || $profile->getKey() === null) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $profileId = $profile->getKey();
+        $groupId = $profile->profileUserGroup?->user_group_id;
+
+        return $query->whereHas('credentialAccesses', function (Builder $accesses) use ($profileId, $groupId) {
+            $accesses->where(function (Builder $targets) use ($profileId, $groupId) {
+                $targets->where('profile_id', $profileId);
+
+                if ($groupId !== null) {
+                    $targets->orWhere('user_group_id', $groupId);
+                }
+            });
+        });
     }
 }

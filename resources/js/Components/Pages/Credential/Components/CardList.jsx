@@ -1,5 +1,8 @@
 import { useState, useCallback, useEffect } from "react";
 import axios from "@/Utilities/axios";
+import { Alert, Grid, Snackbar } from "@mui/material";
+import EmptyResult from "@/Components/Utilities/EmptyResult";
+import CredentialCard from "../Cards/CredentialCard";
 
 const CardList = ({
     flash,
@@ -7,11 +10,19 @@ const CardList = ({
     can,
     queryParams = {},
     initialPageSize = 10,
+    onSuccess,
 }) => {
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
     const [rowCount, setRowCount] = useState(0);
     const [sortModel, setSortModel] = useState([{ field: "id", sort: "desc" }]);
+    const [notification, setNotification] = useState(null);
+    const [notificationKey, setNotificationKey] = useState(0);
+
+    const showNotification = useCallback((message, severity = "success") => {
+        setNotification({ message, severity });
+        setNotificationKey((key) => key + 1);
+    }, []);
 
     const [paginationModel, setPaginationModel] = useState({
         page: 0,
@@ -22,7 +33,7 @@ const CardList = ({
         setLoading(true);
 
         try {
-            const response = await axios.get("credentials", {
+            const response = await axios.get("credentials/accessible", {
                 params: {
                     page: paginationModel.page + 1,
                     per_page: paginationModel.pageSize,
@@ -37,10 +48,7 @@ const CardList = ({
         } catch (error) {
             console.error("Credential list fetch error:", error);
 
-            // showNotification(
-            //     "Unable to load credentials. Please try again.",
-            //     "error",
-            // );
+            showNotification("Unable to load credentials. Please try again.", "error");
         } finally {
             setLoading(false);
         }
@@ -49,6 +57,7 @@ const CardList = ({
         paginationModel.pageSize,
         JSON.stringify(sortModel),
         JSON.stringify(queryParams),
+        showNotification,
     ]);
 
     useEffect(() => {
@@ -102,7 +111,7 @@ const CardList = ({
 
             await navigator.clipboard.writeText(secret);
 
-            // showNotification("Secret copied to clipboard.");
+            showNotification("Secret copied to clipboard.");
         } catch (error) {
             console.error("Credential reveal failed.");
 
@@ -119,13 +128,55 @@ const CardList = ({
                           ? "Too many requests. Please try again later."
                           : "Unable to copy the secret. Please try again.";
 
-            // showNotification(message, "error");
+            showNotification(message, "error");
         } finally {
             setCopyingSecretId(null);
         }
     };
 
-    return <div className="card-list">{JSON.stringify(rows)}</div>;
+    return (
+        <>
+            {!loading && rows.length === 0 ? (
+                <EmptyResult />
+            ) : (
+                <Grid container spacing={2}>
+                    {rows.map((credential) => (
+                        <Grid key={credential.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+                            <CredentialCard
+                                credential={credential}
+                                onCopy={copyToClipboard}
+                                onCopySecret={copySecret}
+                                copying={copyingSecretId === credential.id}
+                                copyDisabled={copyingSecretId !== null}
+                                can={can}
+                                errors={errors}
+                                onSuccess={fetchData}
+                            />
+                        </Grid>
+                    ))}
+                </Grid>
+            )}
+            <Snackbar
+                key={notificationKey}
+                open={notification !== null}
+                autoHideDuration={3000}
+                anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+                onClose={(_, reason) => {
+                    if (reason !== "clickaway") setNotification(null);
+                }}
+            >
+                {notification && (
+                    <Alert
+                        severity={notification.severity}
+                        variant="filled"
+                        onClose={() => setNotification(null)}
+                    >
+                        {notification.message}
+                    </Alert>
+                )}
+            </Snackbar>
+        </>
+    );
 };
 
 export default CardList;
