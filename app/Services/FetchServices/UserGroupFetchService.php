@@ -45,6 +45,11 @@ class UserGroupFetchService implements UserGroupFetchInterface
                 $query->where('id', $request['id']);
             }
 
+            // Exclude specific user group IDs if provided in the request
+            if(array_key_exists('except_ids', $request) && !empty($request['except_ids'])) {
+                $query->whereNotIn('id', $request['except_ids']);
+            }
+
             if (!empty($request['search'])) {
                 $search = $request['search'];
                 $query->where(function ($q) use ($search) {

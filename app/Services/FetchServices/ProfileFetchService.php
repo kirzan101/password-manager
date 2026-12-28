@@ -37,6 +37,11 @@ class ProfileFetchService implements ProfileFetchInterface
                 $query->with($resourceClass::$relations ?? []);
             }
 
+            // Exclude specific profile IDs if provided in the request
+            if (array_key_exists('except_ids', $request) && !empty($request['except_ids'])) {
+                $query->whereNotIn('id', $request['except_ids']);
+            }
+
             if (!empty($request['search'])) {
                 $search = $request['search'];
                 $query->where(function ($q) use ($search) {

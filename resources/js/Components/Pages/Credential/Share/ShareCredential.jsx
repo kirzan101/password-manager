@@ -18,6 +18,8 @@ import PersonIcon from "@mui/icons-material/Person";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import { CModal, CButtonClose } from "@/Components";
 import { ACCESS_LEVELS, getAccessLevel } from "./accessLevels";
+import SearchProfile from "./Searches/SearchProfile";
+import SearchUserGroup from "./Searches/SearchUserGroup";
 
 /**
  * UI-only share dialog for a credential (no backend calls).
@@ -25,7 +27,6 @@ import { ACCESS_LEVELS, getAccessLevel } from "./accessLevels";
  * Props:
  * - credential: { id, name }
  * - accesses: [{ id, profile_id?, user_group_id?, name, access_level }]
- * - profiles / userGroups: [{ id, name }] selectable targets
  * - canShare: boolean
  * - onShare({ credential_id, target_type: "profile"|"user_group",
  *             profile_id?, user_group_id?, access_level })
@@ -35,8 +36,6 @@ import { ACCESS_LEVELS, getAccessLevel } from "./accessLevels";
 const ShareCredential = ({
     credential,
     accesses = [],
-    profiles = [],
-    userGroups = [],
     canShare = true,
     onShare,
     onChangeLevel,
@@ -47,8 +46,6 @@ const ShareCredential = ({
     const [targetId, setTargetId] = useState("");
     const [level, setLevel] = useState("viewer");
     const [error, setError] = useState("");
-
-    const targets = targetType === "profile" ? profiles : userGroups;
 
     const handleClose = () => {
         setOpen(false);
@@ -175,27 +172,21 @@ const ShareCredential = ({
                     spacing={1}
                     sx={{ alignItems: "flex-start" }}
                 >
-                    <TextField
-                        select
-                        fullWidth
-                        size="small"
-                        label={
-                            targetType === "profile" ? "Person" : "User group"
-                        }
-                        value={targetId}
-                        onChange={(e) => {
-                            setTargetId(e.target.value);
-                            setError("");
-                        }}
-                        error={!!error}
-                        helperText={error}
-                    >
-                        {targets.map((t) => (
-                            <MenuItem key={t.id} value={t.id}>
-                                {t.name}
-                            </MenuItem>
-                        ))}
-                    </TextField>
+                    {targetType === "user_group" ? (
+                        <SearchUserGroup
+                            targetId={targetId}
+                            setTargetId={setTargetId}
+                            error={error}
+                            setError={setError}
+                        />
+                    ) : (
+                        <SearchProfile
+                            targetId={targetId}
+                            setTargetId={setTargetId}
+                            error={error}
+                            setError={setError}
+                        />
+                    )}
                     <Button variant="contained" onClick={handleShare}>
                         Share
                     </Button>

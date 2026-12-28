@@ -10,6 +10,7 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/users', [\App\Http\Controllers\API\System\UserApiController::class, 'index']);
     Route::get('/activity-logs', [\App\Http\Controllers\API\System\ActivityLogApiController::class, 'index']);
     Route::get('/permissions', [\App\Http\Controllers\API\System\PermissionApiController::class, 'index']);
+    Route::get('/profiles', [\App\Http\Controllers\API\System\ProfileApiController::class, 'index']);
 
     // app
     Route::get('/credentials', [\App\Http\Controllers\API\CredentialApiController::class, 'index']);
