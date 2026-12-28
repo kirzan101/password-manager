@@ -13,7 +13,9 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/profiles', [\App\Http\Controllers\API\System\ProfileApiController::class, 'index']);
 
     // app
-    Route::get('/credentials', [\App\Http\Controllers\API\CredentialApiController::class, 'index']);
+    // Disabled /credentials endpoint, use /credentials/accessible instead
+    // Route::get('/credentials', [\App\Http\Controllers\API\CredentialApiController::class, 'index']);
+    Route::get('/credentials/accessible', [\App\Http\Controllers\API\CredentialApiController::class, 'accessible']);
 
     // search
     Route::get('/user-groups/search', [\App\Http\Controllers\API\System\UserGroupApiController::class, 'searchIndex']);

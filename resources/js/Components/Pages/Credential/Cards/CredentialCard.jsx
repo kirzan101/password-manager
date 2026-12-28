@@ -3,7 +3,6 @@ import {
     Card,
     CardContent,
     Chip,
-    CircularProgress,
     Divider,
     IconButton,
     Stack,
@@ -13,9 +12,14 @@ import {
 import KeyIcon from "@mui/icons-material/Key";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import { router, usePage } from "@inertiajs/react";
+import CButton from "@/Components/Customs/Buttons/CButton";
 import { CATEGORY_ICONS } from "../categoryIcons";
 import EditCredential from "../Actions/EditCredential";
 import ShareCredential from "../Share/ShareCredential";
+import {
+    canManageCredentialAccess,
+    isCredentialOwner,
+} from "../Share/accessPermissions";
 import { formatLabel, propertiesToFields } from "../categoryDefaults";
 
 const CredentialCard = ({
@@ -23,6 +27,7 @@ const CredentialCard = ({
     onCopy,
     onCopySecret,
     copying,
+    copyDisabled,
     can,
     errors,
     onSuccess,
@@ -35,9 +40,16 @@ const CredentialCard = ({
     const showed = pinned.length > 0 ? pinned : fields.map((f) => f.key);
 
     const { auth } = usePage().props;
-    const canShare = auth?.user?.isAdmin || can?.includes("share-credentials");
-    const canManageAccess =
-        auth?.user?.isAdmin || can?.includes("update-credentials");
+    const canManageAccess = canManageCredentialAccess(
+        credential,
+        auth?.user,
+        can,
+    );
+    const canShare = Boolean(
+        auth?.user?.isAdmin ||
+        isCredentialOwner(credential, auth?.user) ||
+        (canManageAccess && can?.includes("share-credentials")),
+    );
 
     const accessVisitOptions = (
         { onSuccess: onCompleted, onError, onFinish },
@@ -167,6 +179,7 @@ const CredentialCard = ({
                             }}
                         />
                         <EditCredential
+                            canManageAccess={canManageAccess}
                             credential={credential}
                             can={can}
                             errors={errors}
@@ -252,26 +265,63 @@ const CredentialCard = ({
                 <Box
                     sx={{
                         px: 2.5,
-                        py: 1,
+                        py: 1.5,
                         display: "flex",
-                        justifyContent: "flex-end",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 1,
                     }}
                 >
-                    <Tooltip title="Copy secret">
-                        <span>
-                            <IconButton
-                                size="small"
-                                disabled={copying}
-                                onClick={() => onCopySecret(credential.id)}
-                            >
-                                {copying ? (
-                                    <CircularProgress size={18} />
-                                ) : (
-                                    <KeyIcon fontSize="small" />
-                                )}
-                            </IconButton>
-                        </span>
-                    </Tooltip>
+                    {credential.current_user_access_level && (
+                        <Typography variant="caption" color="text.secondary">
+                            Your access:{" "}
+                            {formatLabel(credential.current_user_access_level)}
+                        </Typography>
+                    )}
+                    <CButton
+                        type="button"
+                        size="small"
+                        startIcon={<KeyIcon />}
+                        loading={copying}
+                        disabled={copyDisabled}
+                        onClick={() => onCopySecret(credential.id)}
+                        sx={{
+                            m: 0,
+                            ml: "auto",
+                            borderRadius: 3,
+                            fontWeight: 700,
+                            background: (theme) =>
+                                theme.palette.gradients.primary,
+                            boxShadow: (theme) =>
+                                theme.palette.shadows.primaryButton,
+                            transition: "all 0.2s ease",
+                            "&:hover": {
+                                background: (theme) =>
+                                    theme.palette.gradients.primaryHover,
+                                transform: "translateY(-2px)",
+                                boxShadow: (theme) =>
+                                    theme.palette.shadows.primaryButtonHover,
+                            },
+                            "&:active": {
+                                transform: "translateY(0)",
+                                boxShadow: (theme) =>
+                                    theme.palette.shadows.primaryButtonActive,
+                            },
+                            "&.Mui-disabled": {
+                                background: (theme) =>
+                                    theme.palette.action.disabledBackground,
+                                boxShadow: "none",
+                            },
+                            "& .MuiButton-startIcon": {
+                                transition: "transform 0.2s ease",
+                            },
+                            "&:hover .MuiButton-startIcon": {
+                                transform: "scale(1.15) rotate(-5deg)",
+                            },
+                        }}
+                    >
+                        Copy secret
+                    </CButton>
                 </Box>
             </CardContent>
         </Card>

@@ -20,7 +20,7 @@ export const ACCESS_LEVELS = [
         power: 66,
         color: "warning",
         icon: EditIcon,
-        description: "Can view and edit the credential",
+        description: "Can view, edit, and manage access to the credential",
     },
     {
         value: "moderator",

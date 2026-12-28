@@ -3,7 +3,6 @@
 namespace Tests\Unit;
 
 use App\Http\Requests\CredentialShareRequest;
-use App\Models\Credential;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\PresenceVerifierInterface;
@@ -13,16 +12,16 @@ use Tests\TestCase;
 
 class CredentialShareRequestTest extends TestCase
 {
-    public function test_authorization_passes_a_credential_to_the_policy(): void
+    public function test_authorization_requires_an_authenticated_user(): void
     {
         $user = Mockery::mock(User::class);
-        $user->shouldReceive('can')->once()
-            ->with('share', Mockery::type(Credential::class))
-            ->andReturnTrue();
         $request = new CredentialShareRequest();
         $request->setUserResolver(fn () => $user);
 
         $this->assertTrue($request->authorize());
+
+        $request->setUserResolver(fn () => null);
+        $this->assertFalse($request->authorize());
     }
 
     #[DataProvider('shareInputs')]

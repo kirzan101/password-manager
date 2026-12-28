@@ -21,6 +21,7 @@ import { ACCESS_LEVELS, getAccessLevel } from "./accessLevels";
 import SearchProfile from "./Searches/SearchProfile";
 import SearchUserGroup from "./Searches/SearchUserGroup";
 import AvatarUpload from "@/Components/Utilities/AvatarUpload";
+import { isCredentialOwner } from "./accessPermissions";
 import { usePage } from "@inertiajs/react";
 
 /**
@@ -55,10 +56,7 @@ const ShareCredential = ({
 
     const page = usePage();
     const currentProfileId = page.props.auth?.user?.profile_id;
-    const isOwner =
-        credential?.owner_profile_id != null &&
-        currentProfileId != null &&
-        String(credential.owner_profile_id) === String(currentProfileId);
+    const isOwner = isCredentialOwner(credential, page.props.auth?.user);
 
     const sharedTargets =
         targetType === "profile"
@@ -84,7 +82,7 @@ const ShareCredential = ({
     };
 
     const handleShare = () => {
-        if (busy) return;
+        if (busy || !canShare) return;
         if (!targetId) {
             setError("Select who to share with");
             return;
@@ -122,11 +120,13 @@ const ShareCredential = ({
 
     return (
         <>
-            <Tooltip title={canShare ? "Share" : "You can't share this"}>
+            <Tooltip
+                title={canShare || canManageAccess ? "Share" : "You can't share this"}
+            >
                 <span>
                     <IconButton
                         size="small"
-                        disabled={!canShare}
+                        disabled={!canShare && !canManageAccess}
                         onClick={() => setOpen(true)}
                     >
                         <ShareOutlinedIcon fontSize="small" />
@@ -153,7 +153,7 @@ const ShareCredential = ({
                             <Box
                                 key={l.value}
                                 onClick={() => {
-                                    if (!busy) setLevel(l.value);
+                                    if (!busy && canShare) setLevel(l.value);
                                 }}
                                 sx={{
                                     flex: 1,
@@ -230,7 +230,7 @@ const ShareCredential = ({
                             setTargetId={setTargetId}
                             error={error}
                             setError={setError}
-                            disabled={busy}
+                            disabled={busy || !canShare}
                         />
                     ) : (
                         <SearchProfile
@@ -239,14 +239,14 @@ const ShareCredential = ({
                             setTargetId={setTargetId}
                             error={error}
                             setError={setError}
-                            disabled={busy}
+                            disabled={busy || !canShare}
                         />
                     )}
                     <Button
                         variant="contained"
                         onClick={handleShare}
                         loading={sharing}
-                        disabled={busy}
+                        disabled={busy || !canShare}
                     >
                         Share
                     </Button>
@@ -286,6 +286,10 @@ const ShareCredential = ({
                     )}
                     {accesses.map((a) => {
                         const l = getAccessLevel(a.access_level);
+                        const isOwnerSelf =
+                            isOwner &&
+                            a.profile_id != null &&
+                            String(a.profile_id) === String(currentProfileId);
                         return (
                             <Stack
                                 key={a.id}
@@ -344,8 +348,8 @@ const ShareCredential = ({
                                 </TextField>
                                 <Tooltip
                                     title={
-                                        isOwner
-                                            ? "Owners cannot revoke access"
+                                        isOwnerSelf
+                                            ? "You cannot revoke your own owner access"
                                             : !canManageAccess
                                               ? "You can't revoke access"
                                             : "Revoke access"
@@ -355,7 +359,7 @@ const ShareCredential = ({
                                         <IconButton
                                             size="small"
                                             disabled={
-                                                busy || isOwner || !canManageAccess
+                                                busy || isOwnerSelf || !canManageAccess
                                             }
                                             onClick={() =>
                                                 handleAccessOperation(onRevoke, a)

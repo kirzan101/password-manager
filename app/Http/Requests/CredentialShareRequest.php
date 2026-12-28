@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Helpers\Helper;
-use App\Models\Credential;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,9 +14,7 @@ class CredentialShareRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $user = $this->user();
-
-        return $user?->can('share', new Credential()) ?? false;
+        return $this->user() !== null;
     }
 
     /**

@@ -12,7 +12,13 @@ import {
     validateMain,
 } from "../categoryDefaults";
 
-const EditCredential = ({ credential, errors = {}, can = [], onSuccess }) => {
+const EditCredential = ({
+    credential,
+    errors = {},
+    can = [],
+    onSuccess,
+    canManageAccess,
+}) => {
     const [open, setOpen] = useState(false);
     const [btnDisabled, setBtnDisabled] = useState(false);
     const [form, setForm] = useState({});
@@ -21,7 +27,7 @@ const EditCredential = ({ credential, errors = {}, can = [], onSuccess }) => {
     const [mainErrors, setMainErrors] = useState({});
     const [oldProperties, setOldProperties] = useState(null);
 
-    const canUpdate = can.includes("update-credentials");
+    const canUpdate = can.includes("update-credentials") && canManageAccess;
 
     const handleOpen = () => {
         if (!canUpdate) return;

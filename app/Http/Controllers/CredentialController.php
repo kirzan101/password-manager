@@ -11,6 +11,7 @@ use App\Interfaces\CredentialInterface;
 use App\Interfaces\CurrentUserInterface;
 use App\Interfaces\ManageCredentialInterface;
 use App\Models\Credential;
+use App\Models\CredentialAccess;
 use App\Traits\ReturnMessageTrait;
 use App\Traits\ReturnModulePermissionTrait;
 use Illuminate\Database\Eloquent\Model;
@@ -153,13 +154,8 @@ class CredentialController extends Controller
      */
     public function share(CredentialShareRequest $request)
     {
-        // Verify if the current user has permission to share
-        if (Gate::denies('share', new Credential())) {
-            return Inertia::render('Error', [
-                'code' => 403,
-                'message' => 'You do not have permission to share this credential.'
-            ]);
-        }
+        $credential = Credential::findOrFail($request->validated('credential_id'));
+        Gate::authorize('share', $credential);
 
         // ensure that either profile_id or user_group_id is provided
         if (!$request->input('profile_id') && !$request->input('user_group_id')) {
@@ -184,13 +180,21 @@ class CredentialController extends Controller
      */
     public function revokeAccess(int $credentialAccessId)
     {
-        // Verify if the current user has permission to update the credential
-        if (Gate::denies('update', new Credential())) {
-            return Inertia::render('Error', [
-                'code' => 403,
-                'message' => 'You do not have permission to revoke access to this credential.'
-            ]);
-        }
+        $access = CredentialAccess::with('credential')->findOrFail($credentialAccessId);
+        $credential = $access->credential;
+        abort_if(!$credential, 404);
+        Gate::authorize('manageAccess', $credential);
+
+        $profileId = Auth::user()?->profile?->id;
+        abort_if(
+            $profileId !== null &&
+                $credential->owner_profile_id !== null &&
+                $access->profile_id !== null &&
+                (string) $profileId === (string) $credential->owner_profile_id &&
+                (string) $profileId === (string) $access->profile_id,
+            403,
+            'You cannot revoke your own owner access.',
+        );
 
         $result = $this->credential->removeAccessToCredential($credentialAccessId);
 
@@ -209,13 +213,9 @@ class CredentialController extends Controller
      */
     public function updateAccess(Request $request, int $credentialAccessId)
     {
-        // Verify if the current user has permission to update the credential
-        if (Gate::denies('update', new Credential())) {
-            return Inertia::render('Error', [
-                'code' => 403,
-                'message' => 'You do not have permission to update access to this credential.'
-            ]);
-        }
+        $access = CredentialAccess::with('credential')->findOrFail($credentialAccessId);
+        abort_if(!$access->credential, 404);
+        Gate::authorize('manageAccess', $access->credential);
 
         $validated = $request->validate([
             'access_level' => ['required', 'string', Rule::in(\App\Helpers\Helper::CREDENTIAL_ACCESS_LEVELS)],
