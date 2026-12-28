@@ -37,6 +37,7 @@ const CredentialContent = ({ flash, errors, can, categories }) => {
                     sx={{
                         display: "flex",
                         alignItems: "center",
+                        flexWrap: "wrap",
                         gap: 2,
                     }}
                 >
@@ -59,6 +60,12 @@ const CredentialContent = ({ flash, errors, can, categories }) => {
                         value={listing}
                         onChange={(_, value) => value && setListing(value)}
                         aria-label="Credential listing"
+                        sx={{
+                            width: { xs: "100%", sm: "auto" },
+                            "& .MuiToggleButton-root": {
+                                flex: { xs: 1, sm: "initial" },
+                            },
+                        }}
                     >
                         <ToggleButton value="individual">Individual</ToggleButton>
                         <ToggleButton value="group">Group</ToggleButton>
