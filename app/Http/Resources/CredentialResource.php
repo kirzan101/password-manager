@@ -33,6 +33,7 @@ class CredentialResource extends JsonResource
             'group' => $this->group,
             'username' => $this->username,
             'category' => $this->category,
+            'environment' => $this->environment,
             'properties' => $this->properties,
             'is_favorite' => $this->is_favorite,
             'notes' => $this->notes,

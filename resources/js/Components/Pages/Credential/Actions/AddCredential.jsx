@@ -20,7 +20,7 @@ import {
 } from "../categoryDefaults";
 import { router } from "@inertiajs/react";
 
-const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
+const AddCredential = ({ flash, errors, can, sx, onSuccess, categories, environments }) => {
     const [open, setOpen] = useState(false);
     const [btnDisabled, setBtnDisabled] = useState(false);
 
@@ -34,6 +34,7 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
         secret: "",
         notes: "",
         category: "",
+        environment: "",
         properties: {},
     });
 
@@ -46,6 +47,7 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
             secret: "",
             notes: "",
             category: "",
+            environment: "",
             properties: {},
         });
         setFields([]);
@@ -170,6 +172,7 @@ const AddCredential = ({ flash, errors, can, sx, onSuccess, categories }) => {
                         errors={{ ...errors, ...mainErrors }}
                         isReadonly={false}
                         categories={categories}
+                        environments={environments}
                     />
 
                     <Box

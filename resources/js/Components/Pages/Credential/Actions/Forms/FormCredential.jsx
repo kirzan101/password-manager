@@ -16,6 +16,7 @@ const FormCredential = ({
     errors = {},
     isReadonly = false,
     secretPlaceholder,
+    environments = [],
 }) => {
     const handleChange = (field) => (e) => {
         setForm((prev) => ({
@@ -47,6 +48,19 @@ const FormCredential = ({
                     onChange={handleChange("group")}
                     error={!!errors.group}
                     helperText={errors.group}
+                    isReadonly={isReadonly}
+                />
+            </CFormGrid>
+            <CFormGrid size={{ xs: 12 }}>
+                <CSelect
+                    label="Environment"
+                    value={form.environment ?? ""}
+                    onChange={handleChange("environment")}
+                    options={environments.map((environment) => ({
+                        value: environment,
+                        label: environment,
+                    }))}
+                    error={errors.environment}
                     isReadonly={isReadonly}
                 />
             </CFormGrid>

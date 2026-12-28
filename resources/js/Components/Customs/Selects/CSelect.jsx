@@ -10,6 +10,7 @@ const CSelect = ({
     isReadonly = false,
     tabIndex,
     slotProps = {},
+    required = false,
 }) => {
     return (
         <CTextField
@@ -22,6 +23,7 @@ const CSelect = ({
             helperText={error}
             isReadonly={isReadonly}
             tabIndex={tabIndex}
+            required={required}
             slotProps={slotProps}
         >
             {options.map((option) => (

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Rules\UniqueIgnoringSoftDeletes;
 use App\Traits\TrimsInputTrait;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class CredentialFormRequest extends FormRequest
 {
@@ -60,6 +61,7 @@ class CredentialFormRequest extends FormRequest
             'username' => ['nullable', 'string', 'max:255'],
             'secret' => ['nullable', 'string'],
             'category' => ['required', 'string'],
+            'environment' => ['required', 'string', Rule::in(Helper::CREDENTIAL_ENVIRONMENTS)],
             'properties' => ['nullable', 'array'],
             'properties.data' => ['nullable', 'array'],
             'properties.data.*' => ['nullable', 'string', 'max:1000'],

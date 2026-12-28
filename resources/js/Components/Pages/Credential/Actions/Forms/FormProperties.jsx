@@ -106,6 +106,7 @@ const FormProperties = ({
                             }
                         >
                             <IconButton
+                                tabIndex={-1}
                                 size="small"
                                 color={field.shown ? "warning" : "default"}
                                 onClick={() =>
@@ -121,6 +122,7 @@ const FormProperties = ({
                         </Tooltip>
                         <Tooltip title="Remove field">
                             <IconButton
+                                tabIndex={-1}
                                 size="small"
                                 onClick={() => removeField(field.id)}
                             >

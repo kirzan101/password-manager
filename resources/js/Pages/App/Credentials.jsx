@@ -4,7 +4,7 @@ import CredentialContent from "@/Components/Pages/Credential/CredentialContent";
 
 import { Head, usePage, router } from "@inertiajs/react";
 
-const Credentials = ({ flash, errors, can, categories }) => {
+const Credentials = ({ flash, errors, can, categories, environments }) => {
     const page = usePage();
     const appName = page.props.appName || "Laravel React App";
 
@@ -34,6 +34,7 @@ const Credentials = ({ flash, errors, can, categories }) => {
                     errors={errors}
                     can={can}
                     categories={categories}
+                    environments={environments}
                 />
             </CBox>
         </>

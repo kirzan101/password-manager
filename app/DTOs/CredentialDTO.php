@@ -14,6 +14,7 @@ class CredentialDTO extends AuditableDTO
         public readonly string $secret,
         public readonly bool $is_favorite = false,
         public readonly ?string $category = null,
+        public readonly ?string $environment = null,
         public readonly ?array $properties = null,
         public readonly ?string $group = null,
         ?int $id = null,

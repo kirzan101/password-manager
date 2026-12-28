@@ -18,6 +18,7 @@ const EditCredential = ({
     can = [],
     onSuccess,
     canManageAccess,
+    environments = [],
 }) => {
     const [open, setOpen] = useState(false);
     const [btnDisabled, setBtnDisabled] = useState(false);
@@ -37,6 +38,7 @@ const EditCredential = ({
             username: credential.username ?? "",
             notes: credential.notes ?? "",
             category: credential.category ?? "",
+            environment: credential.environment ?? "",
         };
         const initialFields = propertiesToFields(credential.properties);
         setForm({ ...initialForm, secret: "" });
@@ -115,6 +117,7 @@ const EditCredential = ({
                         setFields={setFields}
                         fieldErrors={fieldErrors}
                         errors={{ ...errors, ...mainErrors }}
+                        environments={environments}
                         secretPlaceholder="Leave blank to keep current secret"
                     />
                     <Box

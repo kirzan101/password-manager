@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
             'username',
             'secret',
             'category',
+            'environment',
             'properties',
             'is_favorite',
             'notes',

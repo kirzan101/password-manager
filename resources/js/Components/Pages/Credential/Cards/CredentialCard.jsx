@@ -33,8 +33,28 @@ const CredentialCard = ({
     can,
     errors,
     onSuccess,
+    environments = [],
 }) => {
     const Icon = CATEGORY_ICONS[credential.category] || KeyIcon;
+    const environment = String(credential.environment || "").toLowerCase();
+    const environmentStyle =
+        environment === "live"
+            ? {
+                  backgroundColor: "secondary.main",
+                  color: "secondary.contrastText",
+                  borderColor: "secondary.main",
+              }
+            : environment === "uat"
+              ? {
+                    backgroundColor: "accent.main",
+                    color: "accent.contrastText",
+                    borderColor: "accent.main",
+                }
+              : {
+                    backgroundColor: "primary.main",
+                    color: "primary.contrastText",
+                    borderColor: "primary.main",
+                };
     const fields = propertiesToFields(credential.properties);
     const data = Object.fromEntries(fields.map((f) => [f.key, f.value]));
     const pinned = fields.filter((f) => f.shown).map((f) => f.key);
@@ -186,6 +206,7 @@ const CredentialCard = ({
                             can={can}
                             errors={errors}
                             onSuccess={onSuccess}
+                            environments={environments}
                         />
                         <ShareCredential
                             credential={credential}
@@ -199,7 +220,7 @@ const CredentialCard = ({
                             credential={credential}
                             canDelete={Boolean(
                                 auth?.user?.isAdmin ||
-                                    can?.includes("delete-credentials"),
+                                can?.includes("delete-credentials"),
                             )}
                             onDelete={onSuccess}
                         />
@@ -209,6 +230,30 @@ const CredentialCard = ({
                 <Divider />
 
                 <Stack spacing={0}>
+                    {environment && (
+                        <Chip
+                            size="small"
+                            label={environment}
+                            variant="filled"
+                            sx={{
+                                textTransform: "capitalize",
+                                fontWeight: 700,
+                                height: 28,
+                                minWidth: 82,
+                                border: "1px solid",
+                                borderRadius: 1,
+                                letterSpacing: "0.04em",
+                                boxShadow: (theme) =>
+                                    `0 4px 12px ${theme.palette.mode === "dark"
+                                        ? "rgba(0,0,0,0.35)"
+                                        : "rgba(19,41,75,0.12)"}`,
+                                ...environmentStyle,
+                                "& .MuiChip-label": {
+                                    px: 1.25,
+                                },
+                            }}
+                        />
+                    )}
                     {showed.length > 0 ? (
                         showed.map((key) => (
                             <Box

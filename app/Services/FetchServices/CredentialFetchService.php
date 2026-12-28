@@ -49,6 +49,7 @@ class CredentialFetchService extends BaseFetchService implements CredentialFetch
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
                         ->orWhere('group', 'like', "%{$search}%")
+                        ->orWhere('environment', 'like', "%{$search}%")
                         ->orWhere('notes', 'like', "%{$search}%");
                 });
             }
@@ -134,6 +135,7 @@ class CredentialFetchService extends BaseFetchService implements CredentialFetch
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
                         ->orWhere('group', 'like', "%{$search}%")
+                        ->orWhere('environment', 'like', "%{$search}%")
                         ->orWhere('notes', 'like', "%{$search}%");
                 });
             }

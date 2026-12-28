@@ -48,6 +48,7 @@ class CredentialController extends Controller
 
         return Inertia::render('App/Credentials', [
             'categories' => \App\Helpers\Helper::CREDENTIAL_CATEGORIES,
+            'environments' => \App\Helpers\Helper::CREDENTIAL_ENVIRONMENTS,
         ]);
     }
 
@@ -78,6 +79,7 @@ class CredentialController extends Controller
             'username' => $request->input('username') ?? '',
             'secret' => $request->input('secret') ?? '',
             'category' => $request->input('category'),
+            'environment' => $request->input('environment'),
             'properties' => $request->input('properties'),
             'is_favorite' => false,
             'access' => $access,
@@ -113,6 +115,7 @@ class CredentialController extends Controller
             'username' => $request->input('username') ?? '',
             'secret' => $request->input('secret') ?: $existing->secret,
             'category' => $request->input('category'),
+            'environment' => $request->exists('environment') ? $request->input('environment') : $existing->environment,
             'properties' => $request->input('properties'),
             'is_favorite' => $existing->is_favorite,
             'created_by' => $existing->created_by,
