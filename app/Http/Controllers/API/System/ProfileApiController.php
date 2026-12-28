@@ -44,4 +44,31 @@ class ProfileApiController extends Controller
             'message' => $message
         ], $code);
     }
+
+    /**
+     * Display a listing of the profiles available for sharing for a given credential.
+     */
+    public function availableForSharing(Request $request, int $credentialId)
+    {
+        // Set default pagination and sorting
+        $request->merge([
+            'per_page' => $request->input('per_page', 50),
+            'sort_by' => $request->input('sort_by', 'name'),
+            'sort' => $request->input('sort', 'asc'),
+        ]);
+
+        $results = $this->profileFetch->availableForSharing($credentialId, $request->toArray(), true, ProfileIndexResource::class);
+
+        $data = $results->data;
+        $code = $results->code;
+        $status = $results->status;
+        $message = $results->message;
+
+        return response()->json([
+            'data' => ProfileIndexResource::collection($data->all()),
+            'code' => $code,
+            'status' => $status,
+            'message' => $message
+        ], $code);
+    }
 }

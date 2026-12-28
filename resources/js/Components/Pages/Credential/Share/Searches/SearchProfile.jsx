@@ -4,7 +4,13 @@ import axios from "@/Utilities/axios";
 
 const PAGE_SIZE = 10;
 
-const SearchProfile = ({ targetId, setTargetId, error, setError }) => {
+const SearchProfile = ({
+    credentialId,
+    targetId,
+    setTargetId,
+    error,
+    setError,
+}) => {
     const [profiles, setProfiles] = useState([]);
     const [selectedProfile, setSelectedProfile] = useState(null);
     const [search, setSearch] = useState("");
@@ -38,13 +44,16 @@ const SearchProfile = ({ targetId, setTargetId, error, setError }) => {
             setLoading(true);
 
             try {
-                const response = await axios.get("/profiles", {
-                    params: {
-                        search: search || undefined,
-                        current_page: 1,
-                        per_page: PAGE_SIZE,
+                const response = await axios.get(
+                    `/profiles/${credentialId}/available-for-sharing`,
+                    {
+                        params: {
+                            search: search || undefined,
+                            current_page: 1,
+                            per_page: PAGE_SIZE,
+                        },
                     },
-                });
+                );
                 if (!active || requestId !== requestIdRef.current) return;
                 if (!Array.isArray(response.data.data)) {
                     throw new Error("Unexpected profile search response");
@@ -81,13 +90,16 @@ const SearchProfile = ({ targetId, setTargetId, error, setError }) => {
         setLoadError("");
 
         try {
-            const response = await axios.get("/profiles", {
-                params: {
-                    search: search || undefined,
-                    current_page: nextPage,
-                    per_page: PAGE_SIZE,
+            const response = await axios.get(
+                `/profiles/${credentialId}/available-for-sharing`,
+                {
+                    params: {
+                        search: search || undefined,
+                        current_page: nextPage,
+                        per_page: PAGE_SIZE,
+                    },
                 },
-            });
+            );
             if (requestId !== requestIdRef.current) return;
             if (!Array.isArray(response.data.data)) {
                 throw new Error("Unexpected profile search response");
@@ -119,7 +131,9 @@ const SearchProfile = ({ targetId, setTargetId, error, setError }) => {
 
     const selectedOption =
         profiles.find((profile) => String(profile.id) === String(targetId)) ??
-        (String(selectedProfile?.id) === String(targetId) ? selectedProfile : null);
+        (String(selectedProfile?.id) === String(targetId)
+            ? selectedProfile
+            : null);
 
     return (
         <Autocomplete
@@ -174,7 +188,10 @@ const SearchProfile = ({ targetId, setTargetId, error, setError }) => {
                             endAdornment: (
                                 <>
                                     {loading && (
-                                        <CircularProgress color="inherit" size={16} />
+                                        <CircularProgress
+                                            color="inherit"
+                                            size={16}
+                                        />
                                     )}
                                     {params.slotProps?.input?.endAdornment}
                                 </>

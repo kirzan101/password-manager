@@ -43,6 +43,8 @@ class CredentialResource extends JsonResource
             'updated_at' => $this->returnShortDateTime($this->updated_at),
             'deleted_at' => $this->returnShortDateTime($this->deleted_at),
             'current_user_access_level' => $this->currentUserAccessLevel(),
+            'shared_profiles' => $this->sharedProfiles(),
+            'shared_user_groups' => $this->sharedUserGroups(),
         ];
     }
 
@@ -104,7 +106,7 @@ class CredentialResource extends JsonResource
         if (!$userGroupId) {
             return null;
         }
-        
+
         $credentialAccesses = $this->credentialAccesses()
             ->when($profile->id, function ($query) use ($profile) {
                 $query->where('profile_id', $profile->id);
@@ -133,5 +135,47 @@ class CredentialResource extends JsonResource
         }
 
         return null;
+    }
+
+    /**
+     * Get the profiles of users who have shared access to this credential.
+     *
+     * @return array
+     */
+    private function sharedProfiles(): array
+    {
+        return $this->credentialAccesses()
+            ->whereNotNull('profile_id')
+            ->with('profile')
+            ->get()
+            ->map(function ($access) {
+                return [
+                    'id' => $access->profile->id,
+                    'name' => $access->profile->getFullName(),
+                ];
+            })
+            ->filter()
+            ->toArray();
+    }
+
+    /**
+     * Get the user groups that have shared access to this credential.
+     *
+     * @return array
+     */
+    private function sharedUserGroups(): array
+    {
+        return $this->credentialAccesses()
+            ->whereNotNull('user_group_id')
+            ->with('userGroup')
+            ->get()
+            ->map(function ($access) {
+                return $access->userGroup ? [
+                    'id' => $access->userGroup->id,
+                    'name' => $access->userGroup->name,
+                ] : null;
+            })
+            ->filter()
+            ->toArray();
     }
 }

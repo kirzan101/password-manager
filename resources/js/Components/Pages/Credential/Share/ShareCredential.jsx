@@ -174,6 +174,7 @@ const ShareCredential = ({
                 >
                     {targetType === "user_group" ? (
                         <SearchUserGroup
+                            credentialId={credential?.id}
                             targetId={targetId}
                             setTargetId={setTargetId}
                             error={error}
@@ -181,6 +182,7 @@ const ShareCredential = ({
                         />
                     ) : (
                         <SearchProfile
+                            credentialId={credential?.id}
                             targetId={targetId}
                             setTargetId={setTargetId}
                             error={error}

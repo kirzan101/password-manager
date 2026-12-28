@@ -19,5 +19,9 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/user-groups/search', [\App\Http\Controllers\API\System\UserGroupApiController::class, 'searchIndex']);
     Route::get('/roles/search', [\App\Http\Controllers\API\System\RoleApiController::class, 'searchIndex']);
 
+    // share
+    Route::get('/user-groups/{credentialId}/available-for-sharing', [\App\Http\Controllers\API\System\UserGroupApiController::class, 'availableForSharing']);
+    Route::get('/profiles/{credentialId}/available-for-sharing', [\App\Http\Controllers\API\System\ProfileApiController::class, 'availableForSharing']);
+
     Route::post('/credentials/{credentialId}/reveal', [\App\Http\Controllers\API\CredentialApiController::class, 'reveal']);
 });

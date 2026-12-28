@@ -61,7 +61,8 @@ class RoleSeeder extends Seeder
                         'create',
                         'view',
                         'update',
-                        'delete'
+                        'delete',
+                        'share'
                     ]
                 ], // Example permissions
             ],
@@ -97,6 +98,13 @@ class RoleSeeder extends Seeder
                     //     'update',
                     //     'delete',
                     // ],
+                    'credentials' => [
+                        'create',
+                        'view',
+                        'update',
+                        'delete',
+                        'share'
+                    ]
                 ], // Example permissions
             ],
             [
@@ -117,6 +125,13 @@ class RoleSeeder extends Seeder
                         'view',
                     ],
                     // 'modules' => [],
+                    'credentials' => [
+                        'create',
+                        'view',
+                        'update',
+                        'delete',
+                        'share'
+                    ]
                 ], // Example permissions
             ],
             [
@@ -140,6 +155,13 @@ class RoleSeeder extends Seeder
                         'create',
                     ],
                     // 'modules' => [],
+                    'credentials' => [
+                        'create',
+                        'view',
+                        'update',
+                        'delete',
+                        'share'
+                    ]
                 ], // Example permissions
             ],
         ];

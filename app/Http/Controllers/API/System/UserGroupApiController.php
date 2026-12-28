@@ -72,4 +72,31 @@ class UserGroupApiController extends Controller
             'message' => $message
         ], $code);
     }
+
+    /**
+     * Display a listing of the user groups available for sharing for a given credential.
+     */
+    public function availableForSharing(Request $request, int $credentialId)
+    {
+        // Set default pagination and sorting
+        $request->merge([
+            'per_page' => $request->input('per_page', 50),
+            'sort_by' => $request->input('sort_by', 'name'),
+            'sort' => $request->input('sort', 'asc'),
+        ]);
+
+        $results = $this->userGroupFetch->availableForSharing($credentialId, $request->toArray(), true, UserGroupResource::class);
+
+        $data = $results->data;
+        $code = $results->code;
+        $status = $results->status;
+        $message = $results->message;
+
+        return response()->json([
+            'data' => UserGroupIndexResource::collection($data->all()),
+            'code' => $code,
+            'status' => $status,
+            'message' => $message
+        ], $code);
+    }
 }

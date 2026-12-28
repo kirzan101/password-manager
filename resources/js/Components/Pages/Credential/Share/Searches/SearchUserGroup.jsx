@@ -4,7 +4,13 @@ import axios from "@/Utilities/axios";
 
 const PAGE_SIZE = 10;
 
-const SearchUserGroup = ({ targetId, setTargetId, error, setError }) => {
+const SearchUserGroup = ({
+    credentialId,
+    targetId,
+    setTargetId,
+    error,
+    setError,
+}) => {
     const [targets, setTargets] = useState([]);
     const [selectedTarget, setSelectedTarget] = useState(null);
     const [search, setSearch] = useState("");
@@ -38,13 +44,16 @@ const SearchUserGroup = ({ targetId, setTargetId, error, setError }) => {
             setLoading(true);
 
             try {
-                const response = await axios.get("/user-groups/search", {
-                    params: {
-                        search: search || undefined,
-                        current_page: 1,
-                        per_page: PAGE_SIZE,
+                const response = await axios.get(
+                    `/user-groups/${credentialId}/available-for-sharing`,
+                    {
+                        params: {
+                            search: search || undefined,
+                            current_page: 1,
+                            per_page: PAGE_SIZE,
+                        },
                     },
-                });
+                );
                 if (!active || requestId !== requestIdRef.current) return;
                 if (!Array.isArray(response.data.data)) {
                     throw new Error("Unexpected user group search response");
@@ -81,13 +90,16 @@ const SearchUserGroup = ({ targetId, setTargetId, error, setError }) => {
         setLoadError("");
 
         try {
-            const response = await axios.get("/user-groups/search", {
-                params: {
-                    search: search || undefined,
-                    current_page: nextPage,
-                    per_page: PAGE_SIZE,
+            const response = await axios.get(
+                `/user-groups/${credentialId}/available-for-sharing`,
+                {
+                    params: {
+                        search: search || undefined,
+                        current_page: nextPage,
+                        per_page: PAGE_SIZE,
+                    },
                 },
-            });
+            );
             if (requestId !== requestIdRef.current) return;
             if (!Array.isArray(response.data.data)) {
                 throw new Error("Unexpected user group search response");
@@ -98,7 +110,9 @@ const SearchUserGroup = ({ targetId, setTargetId, error, setError }) => {
                 const targetsById = new Map(
                     currentTargets.map((target) => [target.id, target]),
                 );
-                nextTargets.forEach((target) => targetsById.set(target.id, target));
+                nextTargets.forEach((target) =>
+                    targetsById.set(target.id, target),
+                );
                 return Array.from(targetsById.values());
             });
             setPage(nextPage);
@@ -117,7 +131,9 @@ const SearchUserGroup = ({ targetId, setTargetId, error, setError }) => {
 
     const selectedOption =
         targets.find((target) => String(target.id) === String(targetId)) ??
-        (String(selectedTarget?.id) === String(targetId) ? selectedTarget : null);
+        (String(selectedTarget?.id) === String(targetId)
+            ? selectedTarget
+            : null);
 
     return (
         <Autocomplete
@@ -172,7 +188,10 @@ const SearchUserGroup = ({ targetId, setTargetId, error, setError }) => {
                             endAdornment: (
                                 <>
                                     {loading && (
-                                        <CircularProgress color="inherit" size={16} />
+                                        <CircularProgress
+                                            color="inherit"
+                                            size={16}
+                                        />
                                     )}
                                     {params.slotProps?.input?.endAdornment}
                                 </>
