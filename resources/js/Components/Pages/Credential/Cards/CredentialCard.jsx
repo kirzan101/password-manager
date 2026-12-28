@@ -17,6 +17,7 @@ import { CATEGORY_ICONS } from "../categoryIcons";
 import EditCredential from "../Actions/EditCredential";
 import DeleteCredential from "../Actions/DeleteCredential";
 import ShareCredential from "../Share/ShareCredential";
+import AccessLevelBadge from "./Components/AccessLevelBadge";
 import {
     canManageCredentialAccess,
     isCredentialOwner,
@@ -142,7 +143,7 @@ const CredentialCard = ({
                                 display: "grid",
                                 placeItems: "center",
                                 borderRadius: 2,
-                                color: "primary.main",
+                                color: "primaryAlt1.main",
                             }}
                         >
                             <Icon />
@@ -282,10 +283,9 @@ const CredentialCard = ({
                     }}
                 >
                     {credential.current_user_access_level && (
-                        <Typography variant="caption" color="text.secondary">
-                            Your access:{" "}
-                            {formatLabel(credential.current_user_access_level)}
-                        </Typography>
+                        <AccessLevelBadge
+                            accessLevel={credential.current_user_access_level}
+                        />
                     )}
                     <CButton
                         type="button"
