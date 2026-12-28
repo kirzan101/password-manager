@@ -33,6 +33,7 @@ const EditCredential = ({
         if (!canUpdate) return;
         const initialForm = {
             name: credential.name ?? "",
+            group: credential.group ?? "",
             username: credential.username ?? "",
             notes: credential.notes ?? "",
             category: credential.category ?? "",

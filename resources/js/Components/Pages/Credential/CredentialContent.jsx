@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { Typography, Grid } from "@mui/material";
+import { Typography, Grid, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { CBoxContent, CSearchField } from "@/Components";
 
 import AlertTransaction from "@/Components/Utilities/AlertTransaction";
@@ -10,6 +10,7 @@ const CredentialContent = ({ flash, errors, can, categories }) => {
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
     const [refreshKey, setRefreshKey] = useState(0);
+    const [listing, setListing] = useState("individual");
 
     const refreshTable = useCallback(() => {
         setRefreshKey((key) => key + 1);
@@ -52,6 +53,16 @@ const CredentialContent = ({ flash, errors, can, categories }) => {
                         onSuccess={refreshTable}
                         categories={categories}
                     />
+                    <ToggleButtonGroup
+                        exclusive
+                        size="small"
+                        value={listing}
+                        onChange={(_, value) => value && setListing(value)}
+                        aria-label="Credential listing"
+                    >
+                        <ToggleButton value="individual">Individual</ToggleButton>
+                        <ToggleButton value="group">Group</ToggleButton>
+                    </ToggleButtonGroup>
                 </Grid>
 
                 {/* Right: Search */}
@@ -83,10 +94,11 @@ const CredentialContent = ({ flash, errors, can, categories }) => {
             {flash?.error && <AlertTransaction flash={flash} />}
 
             <CardList
-                key={refreshKey}
+                key={`${refreshKey}-${listing}`}
                 flash={flash}
                 can={can}
                 errors={errors}
+                listing={listing}
                 queryParams={debouncedSearch ? { search: debouncedSearch } : {}}
             />
         </CBoxContent>

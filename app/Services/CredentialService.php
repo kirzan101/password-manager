@@ -75,6 +75,7 @@ class CredentialService implements CredentialInterface
             return DB::transaction(function () use ($credentialDTO, $credentialId) {
                 $credential = $this->fetch->showQuery(Credential::class, $credentialId)->firstOrFail();
 
+                $group = $credentialDTO->group;
                 $credentialDTO = CredentialDTO::fromModel($credential, $credentialDTO->toArray());
 
                 $currentUserProfileId = $this->currentUser->getProfileId(); // current logged in profile
@@ -83,6 +84,7 @@ class CredentialService implements CredentialInterface
                 }
 
                 $credentialData = $credentialDTO->toArray();
+                $credentialData['group'] = $group;
                 $credential = $this->base->update($credential, $credentialData);
 
                 return ModelResponse::success(200, Helper::SUCCESS, 'Credential updated successfully!', $credential, $credentialId);

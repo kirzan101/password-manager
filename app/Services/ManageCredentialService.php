@@ -208,6 +208,7 @@ class ManageCredentialService implements ManageCredentialInterface
         $credentialDTO = \App\DTOs\CredentialDTO::fromArray([
             'owner_profile_id' => $manageCredentialDTO->owner_profile_id ?? $this->currentUser->getProfileId(),
             'name' => $manageCredentialDTO->name,
+            'group' => $manageCredentialDTO->group,
             'username' => $manageCredentialDTO->username,
             'secret' => $manageCredentialDTO->secret,
             'is_favorite' => $manageCredentialDTO->is_favorite,

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\IndexResource\CredentialIndexResource;
 use App\Http\Resources\CredentialResource;
+use App\Http\Resources\GroupedCredentialResource;
+use App\Services\FetchServices\GroupedCredentialFetchService;
 use App\Interfaces\FetchInterfaces\CredentialFetchInterface;
 use Illuminate\Http\Request;
 use App\Data\ApiResponse;
@@ -18,6 +20,29 @@ class CredentialApiController extends Controller
     public function __construct(
         private CredentialFetchInterface $credentialFetch
     ) {}
+
+    public function grouped(Request $request, GroupedCredentialFetchService $fetch)
+    {
+        $result = $fetch->accessible($request->toArray());
+
+        if ($result->status !== Helper::SUCCESS) {
+            return new ApiResponse(
+                data: [
+                    'code' => $result->code,
+                    'status' => $result->status,
+                    'message' => ErrorHelper::productionErrorMessage($result->code, $result->message),
+                ],
+                code: $result->code,
+            );
+        }
+
+        return new ApiResponse(data: [
+            'data' => new GroupedCredentialResource($result->data),
+            'code' => $result->code,
+            'status' => $result->status,
+            'message' => $result->message,
+        ], code: $result->code);
+    }
 
     /**
      * Display a listing of the resource.

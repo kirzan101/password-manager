@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
         protected $fillable = [
             'owner_profile_id',
             'name',
+            'group',
             'username',
             'secret',
             'category',
@@ -44,6 +45,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
                 'is_favorite' => 'boolean',
             ];
         }
+
+    public function setGroupAttribute(?string $value): void
+    {
+        $value = trim($value ?? '');
+        $this->attributes['group'] = $value === '' ? null : mb_strtolower($value);
+    }
 
     /**
      * The attributes that should be hidden for serialization.
