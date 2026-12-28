@@ -1,6 +1,21 @@
 import { useState, useCallback, useEffect } from "react";
 import axios from "@/Utilities/axios";
-import { Alert, Button, Card, CardActionArea, CardContent, Grid, Snackbar, Typography } from "@mui/material";
+import {
+    Alert,
+    Box,
+    Button,
+    Card,
+    CardActionArea,
+    CardContent,
+    Chip,
+    Grid,
+    Snackbar,
+    Stack,
+    Typography,
+} from "@mui/material";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
+import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import EmptyResult from "@/Components/Utilities/EmptyResult";
 import CredentialCard from "../Cards/CredentialCard";
 
@@ -149,9 +164,45 @@ const CardList = ({
     return (
         <>
             {listing === "group" && selectedGroup !== null && (
-                <Button onClick={() => setSelectedGroup(null)} sx={{ mb: 2 }}>
-                    Back to groups
-                </Button>
+                <Stack spacing={1.5} sx={{ mb: 3 }}>
+                    <Button
+                        startIcon={<ArrowBackRoundedIcon />}
+                        onClick={() => setSelectedGroup(null)}
+                        sx={{ alignSelf: "flex-start", px: 0 }}
+                    >
+                        Back to groups
+                    </Button>
+                    <Stack
+                        direction="row"
+                        spacing={1.5}
+                        sx={{ alignItems: "center" }}
+                    >
+                        <Box
+                            sx={{
+                                width: 48,
+                                height: 48,
+                                display: "grid",
+                                placeItems: "center",
+                                borderRadius: 3,
+                                color: "primary.contrastText",
+                                background: (theme) =>
+                                    theme.palette.gradients.primary,
+                                boxShadow: (theme) =>
+                                    theme.palette.shadows.primaryButton,
+                            }}
+                        >
+                            <FolderRoundedIcon />
+                        </Box>
+                        <Box>
+                            <Typography variant="caption" color="text.secondary">
+                                Credential group
+                            </Typography>
+                            <Typography variant="h5" fontWeight={800}>
+                                {selected?.group ?? "Ungrouped"}
+                            </Typography>
+                        </Box>
+                    </Stack>
+                </Stack>
             )}
             {!loading && (listing === "group" && selectedGroup === null ? rows.length === 0 : credentials.length === 0) ? (
                 <EmptyResult />
@@ -159,13 +210,76 @@ const CardList = ({
                 <Grid container spacing={2}>
                     {rows.map((group) => (
                         <Grid key={JSON.stringify([group.group])} size={{ xs: 12, sm: 6, lg: 4 }}>
-                            <Card variant="outlined">
-                                <CardActionArea onClick={() => setSelectedGroup({ value: group.group })}>
-                                    <CardContent>
-                                        <Typography variant="h6">{group.group ?? "Ungrouped"}</Typography>
-                                        <Typography color="text.secondary">
-                                            {group.credentials.length} credentials
-                                        </Typography>
+                            <Card
+                                variant="outlined"
+                                sx={{
+                                    height: "100%",
+                                    borderRadius: 4,
+                                    overflow: "hidden",
+                                    transition: "all 0.2s ease",
+                                    "&:hover": {
+                                        borderColor: "primary.main",
+                                        boxShadow: (theme) =>
+                                            `0 10px 32px ${theme.palette.primary.main}18`,
+                                        transform: "translateY(-3px)",
+                                    },
+                                }}
+                            >
+                                <CardActionArea
+                                    onClick={() => setSelectedGroup({ value: group.group })}
+                                    sx={{ height: "100%" }}
+                                    aria-label={`Open ${group.group ?? "Ungrouped"} credential group`}
+                                >
+                                    <CardContent sx={{ p: 0 }}>
+                                        <Box
+                                            sx={{
+                                                px: 2.5,
+                                                py: 2.25,
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: 2,
+                                                background: (theme) =>
+                                                    `linear-gradient(135deg, ${theme.palette.action.hover} 0%, ${theme.palette.background.paper} 100%)`,
+                                            }}
+                                        >
+                                            <Box
+                                                sx={{
+                                                    width: 56,
+                                                    height: 56,
+                                                    flexShrink: 0,
+                                                    display: "grid",
+                                                    placeItems: "center",
+                                                    borderRadius: 3,
+                                                    color: "primary.contrastText",
+                                                    background: (theme) =>
+                                                        theme.palette.gradients.primary,
+                                                    boxShadow: (theme) =>
+                                                        theme.palette.shadows.primaryButton,
+                                                }}
+                                            >
+                                                <FolderRoundedIcon sx={{ fontSize: 30 }} />
+                                            </Box>
+                                            <Box sx={{ minWidth: 0, flex: 1 }}>
+                                                <Typography variant="h6" fontWeight={800} noWrap>
+                                                    {group.group ?? "Ungrouped"}
+                                                </Typography>
+                                                <Chip
+                                                    size="small"
+                                                    label={`${group.credentials.length} credential${group.credentials.length === 1 ? "" : "s"}`}
+                                                    sx={{ mt: 0.75, fontWeight: 700 }}
+                                                />
+                                            </Box>
+                                            <ArrowForwardRoundedIcon
+                                                sx={{
+                                                    flexShrink: 0,
+                                                    color: "primary.main",
+                                                    transition: "transform 0.2s ease",
+                                                    ".MuiCardActionArea-root:hover &": {
+                                                        transform: "translateX(4px)",
+                                                    },
+                                                }}
+                                            />
+                                        </Box>
                                     </CardContent>
                                 </CardActionArea>
                             </Card>
