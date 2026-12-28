@@ -49,4 +49,12 @@ interface CredentialAccessInterface
      * @return StandardResponse
      */
     public function updateCredentialAccessLevel(int $credentialAccessId, string $newAccessLevel): StandardResponse;
+
+    /**
+     * Delete all credential accesses associated with a specific credential ID.
+     *
+     * @param int $credentialId
+     * @return StandardResponse
+     */
+    public function deleteAccessByCredentialId(int $credentialId): StandardResponse;
 }

@@ -19,10 +19,10 @@ const CardList = ({
     const [notification, setNotification] = useState(null);
     const [notificationKey, setNotificationKey] = useState(0);
 
-    const showNotification = (message, severity = "success") => {
+    const showNotification = useCallback((message, severity = "success") => {
         setNotification({ message, severity });
         setNotificationKey((key) => key + 1);
-    };
+    }, []);
 
     const [paginationModel, setPaginationModel] = useState({
         page: 0,
@@ -48,10 +48,7 @@ const CardList = ({
         } catch (error) {
             console.error("Credential list fetch error:", error);
 
-            // showNotification(
-            //     "Unable to load credentials. Please try again.",
-            //     "error",
-            // );
+            showNotification("Unable to load credentials. Please try again.", "error");
         } finally {
             setLoading(false);
         }
@@ -60,6 +57,7 @@ const CardList = ({
         paginationModel.pageSize,
         JSON.stringify(sortModel),
         JSON.stringify(queryParams),
+        showNotification,
     ]);
 
     useEffect(() => {
@@ -136,28 +134,28 @@ const CardList = ({
         }
     };
 
-    if (!loading && rows.length === 0) {
-        return <EmptyResult />;
-    }
-
     return (
         <>
-            <Grid container spacing={2}>
-                {rows.map((credential) => (
-                    <Grid key={credential.id} size={{ xs: 12, sm: 6, lg: 4 }}>
-                        <CredentialCard
-                            credential={credential}
-                            onCopy={copyToClipboard}
-                            onCopySecret={copySecret}
-                            copying={copyingSecretId === credential.id}
-                            copyDisabled={copyingSecretId !== null}
-                            can={can}
-                            errors={errors}
-                            onSuccess={fetchData}
-                        />
-                    </Grid>
-                ))}
-            </Grid>
+            {!loading && rows.length === 0 ? (
+                <EmptyResult />
+            ) : (
+                <Grid container spacing={2}>
+                    {rows.map((credential) => (
+                        <Grid key={credential.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+                            <CredentialCard
+                                credential={credential}
+                                onCopy={copyToClipboard}
+                                onCopySecret={copySecret}
+                                copying={copyingSecretId === credential.id}
+                                copyDisabled={copyingSecretId !== null}
+                                can={can}
+                                errors={errors}
+                                onSuccess={fetchData}
+                            />
+                        </Grid>
+                    ))}
+                </Grid>
+            )}
             <Snackbar
                 key={notificationKey}
                 open={notification !== null}

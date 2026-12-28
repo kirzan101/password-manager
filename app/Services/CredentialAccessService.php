@@ -186,4 +186,25 @@ class CredentialAccessService implements CredentialAccessInterface
             return StandardResponse::error($code, Helper::ERROR, $th->getMessage());
         }
     }
+
+    /**
+     * Delete all credential accesses associated with a specific credential ID.
+     *
+     * @param int $credentialId
+     * @return StandardResponse
+     */
+    public function deleteAccessByCredentialId(int $credentialId): StandardResponse
+    {
+        try {
+            return DB::transaction(function () use ($credentialId) {
+
+                CredentialAccess::where('credential_id', $credentialId)->delete();
+
+                return StandardResponse::success(200, Helper::SUCCESS, 'Credential accesses deleted successfully!');
+            });
+        } catch (\Throwable $th) {
+            $code = $this->httpCode($th);
+            return StandardResponse::error($code, Helper::ERROR, $th->getMessage());
+        }
+    }
 }

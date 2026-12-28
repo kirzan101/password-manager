@@ -15,6 +15,7 @@ import { router, usePage } from "@inertiajs/react";
 import CButton from "@/Components/Customs/Buttons/CButton";
 import { CATEGORY_ICONS } from "../categoryIcons";
 import EditCredential from "../Actions/EditCredential";
+import DeleteCredential from "../Actions/DeleteCredential";
 import ShareCredential from "../Share/ShareCredential";
 import {
     canManageCredentialAccess,
@@ -192,6 +193,14 @@ const CredentialCard = ({
                             onShare={onShare}
                             onChangeLevel={onChangeLevel}
                             onRevoke={onRevoke}
+                        />
+                        <DeleteCredential
+                            credential={credential}
+                            canDelete={Boolean(
+                                auth?.user?.isAdmin ||
+                                    can?.includes("delete-credentials"),
+                            )}
+                            onDelete={onSuccess}
                         />
                     </Stack>
                 </Box>

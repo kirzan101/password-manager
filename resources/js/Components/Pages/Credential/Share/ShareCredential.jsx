@@ -358,6 +358,7 @@ const ShareCredential = ({
                                     <span>
                                         <IconButton
                                             size="small"
+                                            color="error"
                                             disabled={
                                                 busy || isOwnerSelf || !canManageAccess
                                             }
