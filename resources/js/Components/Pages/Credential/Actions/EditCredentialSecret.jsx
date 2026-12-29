@@ -15,8 +15,12 @@ const EditCredentialSecret = ({
     canManageAccess,
     errors = {},
     onSuccess,
+    open: controlledOpen,
+    onOpenChange,
+    renderTrigger = true,
 }) => {
-    const [open, setOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const open = controlledOpen ?? internalOpen;
     const [secret, setSecret] = useState("");
     const [updating, setUpdating] = useState(false);
     const [error, setError] = useState("");
@@ -25,9 +29,17 @@ const EditCredentialSecret = ({
 
     const handleClose = () => {
         if (!updating) {
-            setOpen(false);
+            if (onOpenChange) onOpenChange(false);
+            else setInternalOpen(false);
             setSecret("");
             setError("");
+        }
+    };
+
+    const handleOpen = () => {
+        if (canUpdate) {
+            if (onOpenChange) onOpenChange(true);
+            else setInternalOpen(true);
         }
     };
 
@@ -50,7 +62,8 @@ const EditCredentialSecret = ({
                 },
                 onSuccess: (page) => {
                     if (page.props.flash?.success) {
-                        setOpen(false);
+                        if (onOpenChange) onOpenChange(false);
+                        else setInternalOpen(false);
                         setSecret("");
                         onSuccess?.();
                     } else {
@@ -75,20 +88,22 @@ const EditCredentialSecret = ({
 
     return (
         <>
-            <CIconButton
-                icon="VpnKeyIcon"
-                color="iconColor"
-                size="small"
-                tooltip={
-                    canUpdate
-                        ? "Edit credential secret"
-                        : "You can't edit this credential"
-                }
-                aria-label="Edit credential secret"
-                disabled={!canUpdate}
-                sx={{ m: 0 }}
-                onClick={() => setOpen(true)}
-            />
+            {renderTrigger && (
+                <CIconButton
+                    icon="VpnKeyIcon"
+                    color="iconColor"
+                    size="small"
+                    tooltip={
+                        canUpdate
+                            ? "Edit credential secret"
+                            : "You can't edit this credential"
+                    }
+                    aria-label="Edit credential secret"
+                    disabled={!canUpdate}
+                    sx={{ m: 0 }}
+                    onClick={handleOpen}
+                />
+            )}
 
             <CModal
                 title="Edit credential secret"
@@ -99,6 +114,7 @@ const EditCredentialSecret = ({
             >
                 <form onSubmit={handleSubmit}>
                     <CPasswordField
+                        sx={{ my: 2 }}
                         label="New secret"
                         id="credential-secret"
                         name="secret"
