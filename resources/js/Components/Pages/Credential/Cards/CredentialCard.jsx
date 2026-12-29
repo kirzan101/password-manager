@@ -15,6 +15,7 @@ import { router, usePage } from "@inertiajs/react";
 import CButton from "@/Components/Customs/Buttons/CButton";
 import { CATEGORY_ICONS } from "../categoryIcons";
 import EditCredential from "../Actions/EditCredential";
+import EditCredentialSecret from "../Actions/EditCredentialSecret";
 import DeleteCredential from "../Actions/DeleteCredential";
 import ShareCredential from "../Share/ShareCredential";
 import AccessLevelBadge from "./Components/AccessLevelBadge";
@@ -221,6 +222,13 @@ const CredentialCard = ({
                             errors={errors}
                             onSuccess={onSuccess}
                             environments={environments}
+                        />
+                        <EditCredentialSecret
+                            credential={credential}
+                            can={can}
+                            canManageAccess={canManageAccess}
+                            errors={errors}
+                            onSuccess={onSuccess}
                         />
                         <ShareCredential
                             credential={credential}

@@ -65,4 +65,13 @@ interface ManageCredentialInterface
      * @return string|null
      */
     public function revealCredentialSecret(int $credentialId): ?string;
+
+    /**
+     * Update the secret for a specific credential.
+     *
+     * @param int $credentialId
+     * @param string|null $newSecret
+     * @return StandardResponse
+     */
+    public function updateCredentialSecret(int $credentialId, ?string $newSecret): StandardResponse;
 }

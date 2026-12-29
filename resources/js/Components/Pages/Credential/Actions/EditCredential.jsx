@@ -44,7 +44,7 @@ const EditCredential = ({
                     : credential.environment ?? "",
         };
         const initialFields = propertiesToFields(credential.properties);
-        setForm({ ...initialForm, secret: "" });
+        setForm(initialForm);
         setFields(initialFields);
         setOldProperties({
             ...initialForm,
@@ -132,7 +132,7 @@ const EditCredential = ({
                             fieldErrors={fieldErrors}
                             errors={{ ...errors, ...mainErrors }}
                             environments={environments}
-                            secretPlaceholder="Leave blank to keep current secret"
+                            showSecret={false}
                         />
                     </Box>
                     <Box

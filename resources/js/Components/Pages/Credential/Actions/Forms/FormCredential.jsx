@@ -16,6 +16,7 @@ const FormCredential = ({
     errors = {},
     isReadonly = false,
     secretPlaceholder,
+    showSecret = true,
     environments = [],
 }) => {
     const handleChange = (field) => (e) => {
@@ -78,19 +79,21 @@ const FormCredential = ({
                     isReadonly={isReadonly}
                 />
             </CFormGrid>
-            <CFormGrid size={{ xs: 12 }}>
-                <CPasswordField
-                    label="Secret"
-                    placeholder={secretPlaceholder}
-                    id="secret"
-                    name="secret"
-                    value={form.secret}
-                    onChange={handleChange("secret")}
-                    error={!!errors.secret}
-                    helperText={errors.secret}
-                    isReadonly={isReadonly}
-                />
-            </CFormGrid>
+            {showSecret && (
+                <CFormGrid size={{ xs: 12 }}>
+                    <CPasswordField
+                        label="Secret"
+                        placeholder={secretPlaceholder}
+                        id="secret"
+                        name="secret"
+                        value={form.secret ?? ""}
+                        onChange={handleChange("secret")}
+                        error={!!errors.secret}
+                        helperText={errors.secret}
+                        isReadonly={isReadonly}
+                    />
+                </CFormGrid>
+            )}
 
             {form.category && (
                 <CFormGrid size={{ xs: 12 }}>

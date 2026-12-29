@@ -201,6 +201,29 @@ class ManageCredentialService implements ManageCredentialInterface
     }
 
     /**
+     * Update the secret for a specific credential.
+     *
+     * @param int $credentialId
+     * @param string|null $newSecret
+     * @return StandardResponse
+     */
+    public function updateCredentialSecret(int $credentialId, ?string $newSecret): StandardResponse
+    {
+        try {
+            return DB::transaction(function () use ($credentialId, $newSecret) {
+                $credential = $this->fetch->showQuery(\App\Models\Credential::class, $credentialId)->firstOrFail();
+                $credential->secret = $newSecret;
+                $credential->save();
+
+                return StandardResponse::success(200, Helper::SUCCESS, 'Credential secret updated successfully!');
+            });
+        } catch (\Throwable $th) {
+            $code = $this->httpCode($th);
+            return StandardResponse::error($code, Helper::ERROR, $th->getMessage());
+        }
+    }
+
+    /**
      * Process a ManageCredentialDTO into a CredentialDTO.
      */
     protected function processCredentialDTO(ManageCredentialDTO $manageCredentialDTO): \App\DTOs\CredentialDTO
