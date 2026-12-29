@@ -91,22 +91,22 @@ const CardList = ({
      * Copy a regular field directly to the clipboard.
      */
     const copyToClipboard = async (value, fieldName) => {
+        const alertFieldName = String(fieldName || "").toUpperCase();
+
         if (typeof value !== "string" || !value.trim()) {
-            // showNotification(`${fieldName} is empty.`, "warning");
+            showNotification(`${alertFieldName} is empty.`, "warning");
             return;
         }
 
         try {
             await navigator.clipboard.writeText(value);
-
-            // showNotification(`${fieldName} copied to clipboard.`);
+            showNotification(`${alertFieldName} copied to clipboard.`);
         } catch (error) {
             console.error("Clipboard copy error:", error);
-
-            // showNotification(
-            //     "Unable to access the clipboard. Check your browser permissions.",
-            //     "error",
-            // );
+            showNotification(
+                "Unable to access the clipboard. Check your browser permissions.",
+                "error",
+            );
         }
     };
 

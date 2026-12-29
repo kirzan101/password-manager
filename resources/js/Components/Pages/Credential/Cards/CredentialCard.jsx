@@ -76,6 +76,13 @@ const CredentialCard = ({
     // fall back to every field when none are pinned
     const showed = pinned.length > 0 ? pinned : fields.map((f) => f.key);
     const usernameValue = String(credential.username || "").trim();
+    const ipValue = String(data.ip || "").trim();
+    const sshAccessLogin =
+        String(credential.category || "").toLowerCase() === "server" &&
+        usernameValue &&
+        ipValue
+            ? `ssh ${usernameValue}@${ipValue}`
+            : null;
     const propertyRows = [
         ...(usernameValue
             ? [{ key: "username", value: usernameValue }]
@@ -83,6 +90,9 @@ const CredentialCard = ({
         ...showed
             .filter((key) => key !== "username")
             .map((key) => ({ key, value: data[key] })),
+        ...(sshAccessLogin
+            ? [{ key: "ssh_access_login", value: sshAccessLogin }]
+            : []),
     ];
 
     const { auth } = usePage().props;
