@@ -88,8 +88,12 @@ export const validateFields = (fields) => {
         if (!k) rowErrors.key = "Field name is required";
         else if (seen[k]) rowErrors.key = "Duplicate field name";
         else seen[k] = true;
+        if (String(key ?? "").length > 50)
+            rowErrors.key = "Field name must be 50 characters or less";
 
         if (!String(value ?? "").trim()) rowErrors.value = "Value is required";
+        else if (String(value ?? "").length > 50)
+            rowErrors.value = "Value must be 50 characters or less";
 
         if (Object.keys(rowErrors).length) errors[id] = rowErrors;
     });
@@ -101,6 +105,14 @@ export const validateFields = (fields) => {
 export const validateMain = (form) => {
     const errors = {};
     if (!String(form.name ?? "").trim()) errors.name = "Name is required";
+    else if (String(form.name).length > 50)
+        errors.name = "Name must be 50 characters or less";
+    if (String(form.group ?? "").length > 50)
+        errors.group = "Group must be 50 characters or less";
+    if (String(form.username ?? "").length > 50)
+        errors.username = "Username must be 50 characters or less";
+    if (String(form.notes ?? "").length > 250)
+        errors.notes = "Notes must be 250 characters or less";
     if (!form.category) errors.category = "Category is required";
     if (form.category !== "network" && !form.environment)
         errors.environment = "Environment is required";

@@ -38,6 +38,7 @@ const FormCredential = ({
                     error={!!errors.name}
                     helperText={errors.name}
                     isReadonly={isReadonly}
+                    maxLength={50}
                 />
             </CFormGrid>
             <CFormGrid size={{ xs: 12 }}>
@@ -50,6 +51,7 @@ const FormCredential = ({
                     error={!!errors.group}
                     helperText={errors.group}
                     isReadonly={isReadonly}
+                    maxLength={50}
                 />
             </CFormGrid>
             {form.category !== "network" && (
@@ -77,6 +79,7 @@ const FormCredential = ({
                     error={!!errors.username}
                     helperText={errors.username}
                     isReadonly={isReadonly}
+                    maxLength={50}
                 />
             </CFormGrid>
             {showSecret && (
@@ -116,6 +119,9 @@ const FormCredential = ({
                     error={!!errors.notes}
                     helperText={errors.notes}
                     isReadonly={isReadonly}
+                    maxLength={250}
+                    multiline
+                    minRows={3}
                 />
             </CFormGrid>
         </CFormRow>
