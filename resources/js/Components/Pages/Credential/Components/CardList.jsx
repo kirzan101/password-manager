@@ -3,7 +3,6 @@ import axios from "@/Utilities/axios";
 import {
     Alert,
     Box,
-    Button,
     Card,
     CardActionArea,
     CardContent,
@@ -13,6 +12,7 @@ import {
     Stack,
     Typography,
 } from "@mui/material";
+import { CButton } from "@/Components";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
@@ -166,13 +166,41 @@ const CardList = ({
         <>
             {listing === "group" && selectedGroup !== null && (
                 <Stack spacing={1.5} sx={{ mb: 3 }}>
-                    <Button
+                    <CButton
                         startIcon={<ArrowBackRoundedIcon />}
                         onClick={() => setSelectedGroup(null)}
-                        sx={{ alignSelf: "flex-start", px: 0 }}
+                        sx={{
+                            alignSelf: "flex-start",
+                            borderRadius: 3,
+                            px: 2,
+                            fontWeight: 700,
+                            background: (theme) =>
+                                theme.palette.gradients.primary,
+                            boxShadow: (theme) =>
+                                theme.palette.shadows.primaryButton,
+                            transition: "all 0.2s ease",
+                            "&:hover": {
+                                background: (theme) =>
+                                    theme.palette.gradients.primaryHover,
+                                transform: "translateY(-2px)",
+                                boxShadow: (theme) =>
+                                    theme.palette.shadows.primaryButtonHover,
+                            },
+                            "&:active": {
+                                transform: "translateY(0)",
+                                boxShadow: (theme) =>
+                                    theme.palette.shadows.primaryButtonActive,
+                            },
+                            "& .MuiButton-startIcon": {
+                                transition: "transform 0.2s ease",
+                            },
+                            "&:hover .MuiButton-startIcon": {
+                                transform: "scale(1.15) rotate(-5deg)",
+                            },
+                        }}
                     >
                         Back to groups
-                    </Button>
+                    </CButton>
                     <Stack
                         direction="row"
                         spacing={1.5}
