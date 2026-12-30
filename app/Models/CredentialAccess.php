@@ -15,9 +15,15 @@ class CredentialAccess extends Model
         'profile_id',
         'user_group_id',
         'access_level',
+        'is_favorite',
         'created_by',
         'updated_by',
     ];
+
+    protected function casts(): array
+    {
+        return ['is_favorite' => 'boolean'];
+    }
 
     /**
      * Get the credential that owns the access.

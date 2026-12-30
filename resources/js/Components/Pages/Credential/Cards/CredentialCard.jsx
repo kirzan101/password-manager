@@ -19,6 +19,8 @@ import MoreVertIcon from "@mui/icons-material/MoreVert";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import DeleteIcon from "@mui/icons-material/Delete";
+import StarIcon from "@mui/icons-material/Star";
+import StarBorderIcon from "@mui/icons-material/StarBorder";
 import { useState } from "react";
 import { router, usePage } from "@inertiajs/react";
 import CButton from "@/Components/Customs/Buttons/CButton";
@@ -43,12 +45,14 @@ const CredentialCard = ({
     can,
     errors,
     onSuccess,
+    onNotification,
     environments = [],
 }) => {
     const [menuAnchor, setMenuAnchor] = useState(null);
     const [editOpen, setEditOpen] = useState(false);
     const [secretOpen, setSecretOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
+    const [favoritePending, setFavoritePending] = useState(false);
 
     const Icon = CATEGORY_ICONS[credential.category] || KeyIcon;
     const environment = String(credential.environment || "").toLowerCase();
@@ -158,6 +162,28 @@ const CredentialCard = ({
         );
     };
 
+    const toggleFavorite = () => {
+        setFavoritePending(true);
+        router.put(
+            `/credentials/set-favorite/${credential.id}`,
+            { is_favorite: !credential.is_favorite },
+            {
+                preserveScroll: true,
+                onSuccess: async (page) => {
+                    if (page.props.flash?.success) {
+                        await onSuccess?.();
+                    } else {
+                        onNotification(page.props.flash?.error || "Unable to update favorite.", "error");
+                    }
+                },
+                onError: (errors) =>
+                    onNotification(Object.values(errors)[0] || "Unable to update favorite.", "error"),
+                onCancel: () => onNotification("Favorite update was cancelled.", "error"),
+                onFinish: () => setFavoritePending(false),
+            },
+        );
+    };
+
     return (
         <Card
             elevation={0}
@@ -247,6 +273,20 @@ const CredentialCard = ({
                             onChangeLevel={onChangeLevel}
                             onRevoke={onRevoke}
                         />
+                        <Tooltip title={credential.is_favorite ? "Remove from favorites" : "Add to favorites"}>
+                            <span>
+                                <IconButton
+                                    size="small"
+                                    aria-label={credential.is_favorite ? "Remove from favorites" : "Add to favorites"}
+                                    aria-pressed={Boolean(credential.is_favorite)}
+                                    disabled={favoritePending}
+                                    onClick={toggleFavorite}
+                                    color={credential.is_favorite ? "warning" : "default"}
+                                >
+                                    {credential.is_favorite ? <StarIcon fontSize="small" /> : <StarBorderIcon fontSize="small" />}
+                                </IconButton>
+                            </span>
+                        </Tooltip>
                         <Tooltip
                             title={
                                 canManageAccess || canDelete

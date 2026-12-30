@@ -83,7 +83,6 @@ class CredentialController extends Controller
                 ? null
                 : $request->input('environment'),
             'properties' => $request->input('properties'),
-            'is_favorite' => false,
             'access' => $access,
         ]);
         $result = $this->credential->storeNewCredential($manageCredentialDTO);
@@ -120,7 +119,6 @@ class CredentialController extends Controller
                 ? null
                 : ($request->exists('environment') ? $request->input('environment') : $existing->environment),
             'properties' => $request->input('properties'),
-            'is_favorite' => $existing->is_favorite,
         ]);
         $result = $this->credential->updateCredential($manageCredentialDTO, $id);
 
@@ -265,6 +263,19 @@ class CredentialController extends Controller
         // Log the activity
         $request->merge(['credential_access_id' => $credentialAccessId]);
         $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'updateAccess');
+
+        return $this->returnMessage($result);
+    }
+
+    /**
+     * Set the favorite status for a specific credential.
+     */
+    public function setFavorite(Request $request, int $credentialId)
+    {
+        $request->validate(['is_favorite' => ['required', 'boolean']]);
+        Credential::accessibleTo($request->user()?->profile)->findOrFail($credentialId);
+
+        $result = $this->credential->setFavorite($credentialId, $request->boolean('is_favorite'));
 
         return $this->returnMessage($result);
     }

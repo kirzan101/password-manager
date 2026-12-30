@@ -11,7 +11,6 @@ class ManageCredentialDTO extends AuditableDTO
         public readonly int $owner_profile_id,
         public readonly string $name,
         public readonly string $username,
-        public readonly bool $is_favorite = false,
         public readonly ?string $secret = null,
         public readonly ?string $category = null,
         public readonly ?string $environment = null,

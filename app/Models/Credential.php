@@ -26,7 +26,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
             'category',
             'environment',
             'properties',
-            'is_favorite',
             'notes',
             'created_by',
             'updated_by',
@@ -43,7 +42,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
             return [
                 'secret' => \App\Casts\EncryptedCredentialSecret::class,
                 'properties' => 'array',
-                'is_favorite' => 'boolean',
             ];
         }
 
@@ -110,6 +108,22 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     public function credentialAccesses(): HasMany
     {
         return $this->hasMany(CredentialAccess::class, 'credential_id');
+    }
+
+    public function favoriteAccess(Profile $profile): ?CredentialAccess
+    {
+        $accesses = $this->credentialAccesses;
+        $direct = $accesses->first(fn ($access) => $access->profile_id !== null
+            && (string) $access->profile_id === (string) $profile->getKey());
+
+        if ($direct) {
+            return $direct;
+        }
+
+        $groupId = $profile->profileUserGroup?->user_group_id;
+
+        return $groupId === null ? null : $accesses->first(fn ($access) => $access->user_group_id !== null
+            && (string) $access->user_group_id === (string) $groupId);
     }
 
     public function scopeAccessibleTo(Builder $query, ?Profile $profile): Builder

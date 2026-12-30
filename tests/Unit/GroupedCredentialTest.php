@@ -85,7 +85,12 @@ class GroupedCredentialTest extends TestCase
             $table->unsignedBigInteger('profile_id')->nullable();
             $table->unsignedBigInteger('user_group_id')->nullable();
             $table->string('access_level')->default('viewer');
+            $table->boolean('is_favorite')->default(false);
             $table->softDeletes();
+        });
+        Schema::create('credential_access_favorites', function (Blueprint $table) {
+            $table->unsignedBigInteger('credential_access_id');
+            $table->unsignedBigInteger('profile_id');
         });
         Schema::create('profiles', function (Blueprint $table) {
             $table->id();

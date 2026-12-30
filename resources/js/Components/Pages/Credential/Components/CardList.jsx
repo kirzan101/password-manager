@@ -329,6 +329,7 @@ const CardList = ({
                                 errors={errors}
                                 environments={environments}
                                 onSuccess={fetchData}
+                                onNotification={showNotification}
                             />
                         </Grid>
                     ))}
