@@ -35,9 +35,19 @@ class CredentialFavoriteTest extends TestCase
             $table->string('name');
             $table->softDeletes();
         });
+        Schema::create('profile_user_groups', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('profile_id');
+            $table->unsignedBigInteger('user_group_id');
+        });
         Schema::create('credentials', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('owner_profile_id');
+            $table->string('name')->nullable();
+            $table->string('group')->nullable();
+            $table->string('category')->nullable();
+            $table->string('environment')->nullable();
+            $table->text('notes')->nullable();
             $table->boolean('is_favorite')->default(false);
             $table->timestamps();
             $table->softDeletes();
@@ -133,6 +143,57 @@ class CredentialFavoriteTest extends TestCase
         $this->from('/')->put('/credentials/set-favorite/10', ['is_favorite' => true])
             ->assertRedirect('/')->assertSessionHas('success');
         $this->assertEquals(1, DB::table('credential_accesses')->where('id', 101)->value('is_favorite'));
+    }
+
+    public function test_accessible_endpoint_filters_personal_favorites_before_pagination(): void
+    {
+        $this->migration()->up();
+        $this->withoutMiddleware();
+        $this->signIn(2, 7);
+        DB::table('credentials')->insert([
+            ['id' => 30, 'owner_profile_id' => 1, 'name' => 'Thirty'],
+            ['id' => 40, 'owner_profile_id' => 1, 'name' => 'Forty'],
+            ['id' => 50, 'owner_profile_id' => 1, 'name' => 'Fifty'],
+            ['id' => 60, 'owner_profile_id' => 1, 'name' => 'Private'],
+            ['id' => 70, 'owner_profile_id' => 1, 'name' => 'Direct takes precedence'],
+            ['id' => 80, 'owner_profile_id' => 1, 'name' => 'Another user favorite'],
+        ]);
+        DB::table('credential_accesses')->where('id', 101)->update(['is_favorite' => true]);
+        DB::table('credential_accesses')->insert([
+            ['id' => 300, 'credential_id' => 30, 'profile_id' => 2, 'user_group_id' => null, 'access_level' => 'viewer', 'is_favorite' => true],
+            ['id' => 400, 'credential_id' => 40, 'profile_id' => 2, 'user_group_id' => null, 'access_level' => 'viewer', 'is_favorite' => true],
+            ['id' => 500, 'credential_id' => 50, 'profile_id' => 2, 'user_group_id' => null, 'access_level' => 'viewer', 'is_favorite' => true],
+            ['id' => 600, 'credential_id' => 60, 'profile_id' => 3, 'user_group_id' => null, 'access_level' => 'viewer', 'is_favorite' => true],
+            ['id' => 700, 'credential_id' => 70, 'profile_id' => 2, 'user_group_id' => null, 'access_level' => 'viewer', 'is_favorite' => false],
+            ['id' => 701, 'credential_id' => 70, 'profile_id' => null, 'user_group_id' => 7, 'access_level' => 'viewer', 'is_favorite' => false],
+            ['id' => 800, 'credential_id' => 80, 'profile_id' => null, 'user_group_id' => 7, 'access_level' => 'viewer', 'is_favorite' => false],
+        ]);
+        DB::table('credential_access_favorites')->insert([
+            ['credential_access_id' => 200, 'profile_id' => 2],
+            ['credential_access_id' => 701, 'profile_id' => 2],
+            ['credential_access_id' => 800, 'profile_id' => 3],
+        ]);
+
+        $firstPage = $this->getJson('/api/credentials/accessible?is_favorite=1&per_page=3&sort_by=id&sort=desc')
+            ->assertOk()->assertJsonPath('total', 5)->assertJsonCount(3, 'data');
+        $this->assertSame([50, 40, 30], array_column($firstPage->json('data'), 'id'));
+        $this->assertSame([true, true, true], array_column($firstPage->json('data'), 'is_favorite'));
+
+        $secondPage = $this->getJson('/api/credentials/accessible?is_favorite=1&per_page=3&page=2')
+            ->assertOk()->assertJsonCount(2, 'data');
+        $this->assertSame([20, 10], array_column($secondPage->json('data'), 'id'));
+        $this->assertSame([true, true], array_column($secondPage->json('data'), 'is_favorite'));
+        $search = $this->getJson('/api/credentials/accessible?is_favorite=1&search=Thirty')->assertOk();
+        $this->assertSame([30], array_column($search->json('data'), 'id'));
+        $this->getJson('/api/credentials/accessible?is_favorite=0')->assertOk()->assertJsonPath('total', 7);
+        $this->getJson('/api/credentials/accessible?is_favorite=invalid')->assertUnprocessable()
+            ->assertJsonValidationErrors('is_favorite');
+
+        $this->signIn(2);
+        $this->getJson('/api/credentials/accessible?is_favorite=1')->assertOk()->assertJsonPath('total', 4);
+
+        $this->actingAs((new User())->forceFill(['id' => 4])->setRelation('profile', null));
+        $this->getJson('/api/credentials/accessible?is_favorite=1')->assertOk()->assertJsonPath('total', 0);
     }
 
     private function migration(): object

@@ -42,10 +42,11 @@ const CredentialCard = ({
     onCopySecret,
     copying,
     copyDisabled,
-    can,
+    can = [],
     errors,
     onSuccess,
     onNotification,
+    showActions = true,
     environments = [],
 }) => {
     const [menuAnchor, setMenuAnchor] = useState(null);
@@ -265,139 +266,143 @@ const CredentialCard = ({
                                 fontWeight: 600,
                             }}
                         />
-                        <ShareCredential
-                            credential={credential}
-                            canShare={canShare}
-                            canManageAccess={canManageAccess}
-                            onShare={onShare}
-                            onChangeLevel={onChangeLevel}
-                            onRevoke={onRevoke}
-                        />
-                        <Tooltip title={credential.is_favorite ? "Remove from favorites" : "Add to favorites"}>
-                            <span>
-                                <IconButton
-                                    size="small"
-                                    aria-label={credential.is_favorite ? "Remove from favorites" : "Add to favorites"}
-                                    aria-pressed={Boolean(credential.is_favorite)}
-                                    disabled={favoritePending}
-                                    onClick={toggleFavorite}
-                                    color={credential.is_favorite ? "warning" : "default"}
-                                >
-                                    {credential.is_favorite ? <StarIcon fontSize="small" /> : <StarBorderIcon fontSize="small" />}
-                                </IconButton>
-                            </span>
-                        </Tooltip>
-                        <Tooltip
-                            title={
-                                canManageAccess || canDelete
-                                    ? "Credential actions"
-                                    : "You can't manage this credential"
-                            }
-                        >
-                            <span>
-                                <IconButton
-                                    size="small"
-                                    aria-label="Credential actions"
-                                    disabled={!canManageAccess && !canDelete}
-                                    onClick={(event) =>
-                                        setMenuAnchor(event.currentTarget)
+                        {showActions && (
+                            <>
+                                <ShareCredential
+                                    credential={credential}
+                                    canShare={canShare}
+                                    canManageAccess={canManageAccess}
+                                    onShare={onShare}
+                                    onChangeLevel={onChangeLevel}
+                                    onRevoke={onRevoke}
+                                />
+                                <Tooltip title={credential.is_favorite ? "Remove from favorites" : "Add to favorites"}>
+                                    <span>
+                                        <IconButton
+                                            size="small"
+                                            aria-label={credential.is_favorite ? "Remove from favorites" : "Add to favorites"}
+                                            aria-pressed={Boolean(credential.is_favorite)}
+                                            disabled={favoritePending}
+                                            onClick={toggleFavorite}
+                                            color={credential.is_favorite ? "warning" : "default"}
+                                        >
+                                            {credential.is_favorite ? <StarIcon fontSize="small" /> : <StarBorderIcon fontSize="small" />}
+                                        </IconButton>
+                                    </span>
+                                </Tooltip>
+                                <Tooltip
+                                    title={
+                                        canManageAccess || canDelete
+                                            ? "Credential actions"
+                                            : "You can't manage this credential"
                                     }
                                 >
-                                    <MoreVertIcon fontSize="small" />
-                                </IconButton>
-                            </span>
-                        </Tooltip>
-                        {(canManageAccess || canDelete) && (
-                            <Menu
-                                anchorEl={menuAnchor}
-                                open={Boolean(menuAnchor)}
-                                onClose={() => setMenuAnchor(null)}
-                                anchorOrigin={{
-                                    vertical: "bottom",
-                                    horizontal: "right",
-                                }}
-                                transformOrigin={{
-                                    vertical: "top",
-                                    horizontal: "right",
-                                }}
-                            >
-                                <MenuItem
-                                    disabled={
-                                        !can.includes("update-credentials") ||
-                                        !canManageAccess
-                                    }
-                                    onClick={() => {
-                                        setMenuAnchor(null);
-                                        setEditOpen(true);
-                                    }}
-                                >
-                                    <ListItemIcon>
-                                        <EditOutlinedIcon fontSize="small" />
-                                    </ListItemIcon>
-                                    <ListItemText>Edit credential</ListItemText>
-                                </MenuItem>
-                                <MenuItem
-                                    disabled={
-                                        !can.includes("update-credentials") ||
-                                        !canManageAccess
-                                    }
-                                    onClick={() => {
-                                        setMenuAnchor(null);
-                                        setSecretOpen(true);
-                                    }}
-                                >
-                                    <ListItemIcon>
-                                        <VpnKeyIcon fontSize="small" />
-                                    </ListItemIcon>
-                                    <ListItemText>Edit secret</ListItemText>
-                                </MenuItem>
-                                <MenuItem
-                                    disabled={!canDelete}
-                                    onClick={() => {
-                                        setMenuAnchor(null);
-                                        setDeleteOpen(true);
-                                    }}
-                                    sx={{ color: "error.main" }}
-                                >
-                                    <ListItemIcon sx={{ color: "inherit" }}>
-                                        <DeleteIcon fontSize="small" />
-                                    </ListItemIcon>
-                                    <ListItemText>
-                                        Delete credential
-                                    </ListItemText>
-                                </MenuItem>
-                            </Menu>
-                        )}
+                                    <span>
+                                        <IconButton
+                                            size="small"
+                                            aria-label="Credential actions"
+                                            disabled={!canManageAccess && !canDelete}
+                                            onClick={(event) =>
+                                                setMenuAnchor(event.currentTarget)
+                                            }
+                                        >
+                                            <MoreVertIcon fontSize="small" />
+                                        </IconButton>
+                                    </span>
+                                </Tooltip>
+                                {(canManageAccess || canDelete) && (
+                                    <Menu
+                                        anchorEl={menuAnchor}
+                                        open={Boolean(menuAnchor)}
+                                        onClose={() => setMenuAnchor(null)}
+                                        anchorOrigin={{
+                                            vertical: "bottom",
+                                            horizontal: "right",
+                                        }}
+                                        transformOrigin={{
+                                            vertical: "top",
+                                            horizontal: "right",
+                                        }}
+                                    >
+                                        <MenuItem
+                                            disabled={
+                                                !can.includes("update-credentials") ||
+                                                !canManageAccess
+                                            }
+                                            onClick={() => {
+                                                setMenuAnchor(null);
+                                                setEditOpen(true);
+                                            }}
+                                        >
+                                            <ListItemIcon>
+                                                <EditOutlinedIcon fontSize="small" />
+                                            </ListItemIcon>
+                                            <ListItemText>Edit credential</ListItemText>
+                                        </MenuItem>
+                                        <MenuItem
+                                            disabled={
+                                                !can.includes("update-credentials") ||
+                                                !canManageAccess
+                                            }
+                                            onClick={() => {
+                                                setMenuAnchor(null);
+                                                setSecretOpen(true);
+                                            }}
+                                        >
+                                            <ListItemIcon>
+                                                <VpnKeyIcon fontSize="small" />
+                                            </ListItemIcon>
+                                            <ListItemText>Edit secret</ListItemText>
+                                        </MenuItem>
+                                        <MenuItem
+                                            disabled={!canDelete}
+                                            onClick={() => {
+                                                setMenuAnchor(null);
+                                                setDeleteOpen(true);
+                                            }}
+                                            sx={{ color: "error.main" }}
+                                        >
+                                            <ListItemIcon sx={{ color: "inherit" }}>
+                                                <DeleteIcon fontSize="small" />
+                                            </ListItemIcon>
+                                            <ListItemText>
+                                                Delete credential
+                                            </ListItemText>
+                                        </MenuItem>
+                                    </Menu>
+                                )}
 
-                        <EditCredential
-                            open={editOpen}
-                            onOpenChange={setEditOpen}
-                            renderTrigger={false}
-                            canManageAccess={canManageAccess}
-                            credential={credential}
-                            can={can}
-                            errors={errors}
-                            onSuccess={onSuccess}
-                            environments={environments}
-                        />
-                        <EditCredentialSecret
-                            open={secretOpen}
-                            onOpenChange={setSecretOpen}
-                            renderTrigger={false}
-                            credential={credential}
-                            can={can}
-                            canManageAccess={canManageAccess}
-                            errors={errors}
-                            onSuccess={onSuccess}
-                        />
-                        <DeleteCredential
-                            open={deleteOpen}
-                            onOpenChange={setDeleteOpen}
-                            renderTrigger={false}
-                            credential={credential}
-                            canDelete={canDelete}
-                            onDelete={onSuccess}
-                        />
+                                <EditCredential
+                                    open={editOpen}
+                                    onOpenChange={setEditOpen}
+                                    renderTrigger={false}
+                                    canManageAccess={canManageAccess}
+                                    credential={credential}
+                                    can={can}
+                                    errors={errors}
+                                    onSuccess={onSuccess}
+                                    environments={environments}
+                                />
+                                <EditCredentialSecret
+                                    open={secretOpen}
+                                    onOpenChange={setSecretOpen}
+                                    renderTrigger={false}
+                                    credential={credential}
+                                    can={can}
+                                    canManageAccess={canManageAccess}
+                                    errors={errors}
+                                    onSuccess={onSuccess}
+                                />
+                                <DeleteCredential
+                                    open={deleteOpen}
+                                    onOpenChange={setDeleteOpen}
+                                    renderTrigger={false}
+                                    credential={credential}
+                                    canDelete={canDelete}
+                                    onDelete={onSuccess}
+                                />
+                            </>
+                        )}
                     </Stack>
                 </Box>
 
@@ -468,6 +473,7 @@ const CredentialCard = ({
                                         <Tooltip title="Copy">
                                             <IconButton
                                                 size="small"
+                                                aria-label={`Copy ${formatLabel(key)}`}
                                                 onClick={() =>
                                                     onCopy(
                                                         String(value),

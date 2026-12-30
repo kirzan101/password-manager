@@ -18,6 +18,7 @@ import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import EmptyResult from "@/Components/Utilities/EmptyResult";
 import CredentialCard from "../Cards/CredentialCard";
+import useCredentialCopy from "@/Composables/useCredentialCopy";
 
 const CardList = ({
     flash,
@@ -41,6 +42,7 @@ const CardList = ({
         setNotification({ message, severity });
         setNotificationKey((key) => key + 1);
     }, []);
+    const { copyToClipboard, copySecret, copyingSecretId } = useCredentialCopy(showNotification);
 
     const [paginationModel, setPaginationModel] = useState({
         page: 0,
@@ -86,76 +88,6 @@ const CardList = ({
     useEffect(() => {
         setSelectedGroup(null);
     }, [listing, JSON.stringify(queryParams)]);
-
-    /**
-     * Copy a regular field directly to the clipboard.
-     */
-    const copyToClipboard = async (value, fieldName) => {
-        const alertFieldName = String(fieldName || "").toUpperCase();
-
-        if (typeof value !== "string" || !value.trim()) {
-            showNotification(`${alertFieldName} is empty.`, "warning");
-            return;
-        }
-
-        try {
-            await navigator.clipboard.writeText(value);
-            showNotification(`${alertFieldName} copied to clipboard.`);
-        } catch (error) {
-            console.error("Clipboard copy error:", error);
-            showNotification(
-                "Unable to access the clipboard. Check your browser permissions.",
-                "error",
-            );
-        }
-    };
-
-    /**
-     * Fetch the actual secret only when the user clicks Copy.
-     * The Laravel endpoint must authorize access before returning it.
-     */
-    const [copyingSecretId, setCopyingSecretId] = useState(null);
-
-    const copySecret = async (credentialId) => {
-        if (copyingSecretId !== null) return;
-
-        setCopyingSecretId(credentialId);
-
-        try {
-            const response = await axios.post(
-                `credentials/${credentialId}/reveal`,
-            );
-
-            const secret = response.data.secret;
-
-            if (typeof secret !== "string") {
-                throw new Error("Invalid secret response.");
-            }
-
-            await navigator.clipboard.writeText(secret);
-
-            showNotification("Secret copied to clipboard.");
-        } catch (error) {
-            console.error("Credential reveal failed.");
-
-            const status = error.response?.status;
-
-            const message =
-                status === 401
-                    ? "Please sign in again."
-                    : status === 403
-                      ? "You are not authorized to access this secret."
-                      : status === 404
-                        ? "Credential not found."
-                        : status === 429
-                          ? "Too many requests. Please try again later."
-                          : "Unable to copy the secret. Please try again.";
-
-            showNotification(message, "error");
-        } finally {
-            setCopyingSecretId(null);
-        }
-    };
 
     const selected = selectedGroup === null
         ? null

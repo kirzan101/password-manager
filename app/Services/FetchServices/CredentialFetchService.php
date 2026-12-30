@@ -117,8 +117,13 @@ class CredentialFetchService extends BaseFetchService implements CredentialFetch
     public function accessibleCredentials(array $request = [], bool $isPaginated = false, ?string $resourceClass = null): PaginateResponse|CollectionResponse
     {
         try {
+            $profile = \Illuminate\Support\Facades\Auth::user()?->profile;
             $query = $this->indexQuery(Credential::class)
-                ->accessibleTo(\Illuminate\Support\Facades\Auth::user()?->profile);
+                ->accessibleTo($profile);
+
+            if (filter_var($request['is_favorite'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $query->favoritedBy($profile);
+            }
 
             if ($resourceClass !== null && isset($resourceClass::$relations)) {
                 $query->with($resourceClass::$relations ?? []);
