@@ -56,9 +56,9 @@ class CredentialFormRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'group' => ['nullable', 'string', 'max:255'],
-            'username' => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:50'],
+            'group' => ['nullable', 'string', 'max:50'],
+            'username' => ['nullable', 'string', 'max:50'],
             'secret' => ['nullable', 'string'],
             'category' => ['required', 'string', Rule::in(Helper::CREDENTIAL_CATEGORIES)],
             'environment' => [
@@ -69,10 +69,37 @@ class CredentialFormRequest extends FormRequest
             ],
             'properties' => ['nullable', 'array'],
             'properties.data' => ['nullable', 'array'],
-            'properties.data.*' => ['nullable', 'string', 'max:1000'],
+            'properties.data.*' => ['nullable', 'string', 'max:50'],
             'properties.showed' => ['nullable', 'array'],
-            'properties.showed.*' => ['string', 'max:255'],
-            'notes' => ['nullable', 'string'],
+            'properties.showed.*' => ['string', 'max:50'],
+            'notes' => ['nullable', 'string', 'max:250'],
         ];
+    }
+
+    /**
+     * Configure the validator instance.
+     *
+     * @param \Illuminate\Validation\Validator $validator
+     * @return void
+     */
+    public function withValidator(\Illuminate\Validation\Validator $validator): void
+    {
+        $validator->after(function ($validator) {
+            $data = $this->input('properties.data', []);
+
+            if (!is_array($data)) {
+                return;
+            }
+
+            foreach (array_keys($data) as $key) {
+                if (strlen((string) $key) > 50) {
+                    $validator->errors()->add(
+                        'properties.data',
+                        'Detail field names must be 50 characters or less.'
+                    );
+                    break;
+                }
+            }
+        });
     }
 }

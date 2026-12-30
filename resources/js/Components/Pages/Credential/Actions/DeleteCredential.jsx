@@ -4,15 +4,31 @@ import { Alert, Box, Typography } from "@mui/material";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { CButton, CButtonClose, CIconButton, CModal } from "@/Components";
 
-const DeleteCredential = ({ credential, canDelete, onDelete }) => {
-    const [open, setOpen] = useState(false);
+const DeleteCredential = ({
+    credential,
+    canDelete,
+    onDelete,
+    open: controlledOpen,
+    onOpenChange,
+    renderTrigger = true,
+}) => {
+    const [internalOpen, setInternalOpen] = useState(false);
+    const open = controlledOpen ?? internalOpen;
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState("");
 
     const handleClose = () => {
         if (!deleting) {
-            setOpen(false);
+            if (onOpenChange) onOpenChange(false);
+            else setInternalOpen(false);
             setError("");
+        }
+    };
+
+    const handleOpen = () => {
+        if (canDelete) {
+            if (onOpenChange) onOpenChange(true);
+            else setInternalOpen(true);
         }
     };
 
@@ -27,7 +43,8 @@ const DeleteCredential = ({ credential, canDelete, onDelete }) => {
             },
             onSuccess: (page) => {
                 if (page.props.flash?.success) {
-                    setOpen(false);
+                    if (onOpenChange) onOpenChange(false);
+                    else setInternalOpen(false);
                     onDelete?.();
                 } else {
                     setError(
@@ -44,16 +61,18 @@ const DeleteCredential = ({ credential, canDelete, onDelete }) => {
 
     return (
         <>
-            <CIconButton
-                icon="DeleteIcon"
-                color="error"
-                size="small"
-                tooltip={canDelete ? "Delete credential" : "You can't delete this credential"}
-                aria-label="Delete credential"
-                disabled={!canDelete}
-                sx={{ m: 0 }}
-                onClick={() => setOpen(true)}
-            />
+            {renderTrigger && (
+                <CIconButton
+                    icon="DeleteIcon"
+                    color="error"
+                    size="small"
+                    tooltip={canDelete ? "Delete credential" : "You can't delete this credential"}
+                    aria-label="Delete credential"
+                    disabled={!canDelete}
+                    sx={{ m: 0 }}
+                    onClick={handleOpen}
+                />
+            )}
             <CModal
                 title="Delete credential"
                 titleIcon="DeleteIcon"

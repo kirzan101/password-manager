@@ -26,7 +26,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
             'category',
             'environment',
             'properties',
-            'is_favorite',
             'notes',
             'created_by',
             'updated_by',
@@ -43,7 +42,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
             return [
                 'secret' => \App\Casts\EncryptedCredentialSecret::class,
                 'properties' => 'array',
-                'is_favorite' => 'boolean',
             ];
         }
 
@@ -112,6 +110,22 @@ use Illuminate\Database\Eloquent\SoftDeletes;
         return $this->hasMany(CredentialAccess::class, 'credential_id');
     }
 
+    public function favoriteAccess(Profile $profile): ?CredentialAccess
+    {
+        $accesses = $this->credentialAccesses;
+        $direct = $accesses->first(fn ($access) => $access->profile_id !== null
+            && (string) $access->profile_id === (string) $profile->getKey());
+
+        if ($direct) {
+            return $direct;
+        }
+
+        $groupId = $profile->profileUserGroup?->user_group_id;
+
+        return $groupId === null ? null : $accesses->first(fn ($access) => $access->user_group_id !== null
+            && (string) $access->user_group_id === (string) $groupId);
+    }
+
     public function scopeAccessibleTo(Builder $query, ?Profile $profile): Builder
     {
         if (!$profile || $profile->getKey() === null) {
@@ -129,6 +143,37 @@ use Illuminate\Database\Eloquent\SoftDeletes;
                     $targets->orWhere('user_group_id', $groupId);
                 }
             });
+        });
+    }
+
+    public function scopeFavoritedBy(Builder $query, ?Profile $profile): Builder
+    {
+        if (!$profile || $profile->getKey() === null) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $profileId = $profile->getKey();
+        $groupId = $profile->profileUserGroup?->user_group_id;
+
+        return $query->where(function (Builder $favorites) use ($profileId, $groupId) {
+            $favorites->whereHas('credentialAccesses', function (Builder $accesses) use ($profileId) {
+                $accesses->where('profile_id', $profileId)->where('is_favorite', true);
+            });
+
+            if ($groupId !== null) {
+                $favorites->orWhere(function (Builder $groupFavorite) use ($profileId, $groupId) {
+                    $groupFavorite
+                        ->whereDoesntHave('credentialAccesses', fn (Builder $accesses) => $accesses->where('profile_id', $profileId))
+                        ->whereHas('credentialAccesses', function (Builder $accesses) use ($profileId, $groupId) {
+                            $accesses->where('user_group_id', $groupId)
+                                ->whereExists(function ($query) use ($profileId) {
+                                    $query->selectRaw('1')->from('credential_access_favorites')
+                                        ->whereColumn('credential_access_favorites.credential_access_id', 'credential_accesses.id')
+                                        ->where('credential_access_favorites.profile_id', $profileId);
+                                });
+                        });
+                });
+            }
         });
     }
 }

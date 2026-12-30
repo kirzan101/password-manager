@@ -130,6 +130,8 @@ class CredentialApiController extends Controller
      */
     public function accessible(Request $request)
     {
+        $request->validate(['is_favorite' => ['sometimes', 'boolean']]);
+
         // Set default pagination and sorting
         $request->merge([
             'per_page' => $request->input('per_page', 10),

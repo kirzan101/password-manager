@@ -45,6 +45,7 @@ const CTextField = ({
     tabIndex,
     slotProps = {},
     type,
+    maxLength,
     ...props
 }) => (
     <TextField
@@ -71,6 +72,7 @@ const CTextField = ({
             htmlInput: {
                 ...slotProps.htmlInput,
                 tabIndex: isReadonly ? -1 : tabIndex,
+                ...(maxLength && { maxLength }),
             },
         }}
     >

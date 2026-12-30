@@ -15,6 +15,8 @@ Built for rapid development with clean architecture, SOLID principles, and the R
 -   SOLID principles for maintainable code
 -   Modular and scalable project structure
 -   Credentials can be assigned an optional group in the add/edit form. Group names are trimmed and stored in lowercase; existing credentials without a group appear under Ungrouped. Switch between individual and grouped views on the Credentials page.
+-   Use the star on a credential card to manage personal favorites, including credentials shared through a user group. The favorite migration preserves existing favorites for credential owners with direct access; rolling it back discards group and non-owner favorites.
+-   The home page shows up to three personal favorites, with controls to copy credential details or the secret. The accessible credentials API accepts `is_favorite=1` to return only the current user's favorites before pagination.
 
 ---
 

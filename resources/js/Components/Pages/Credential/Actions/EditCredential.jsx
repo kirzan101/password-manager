@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Box, IconButton, Tooltip } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { router } from "@inertiajs/react";
@@ -19,8 +19,12 @@ const EditCredential = ({
     onSuccess,
     canManageAccess,
     environments = [],
+    open: controlledOpen,
+    onOpenChange,
+    renderTrigger = true,
 }) => {
-    const [open, setOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const open = controlledOpen ?? internalOpen;
     const [btnDisabled, setBtnDisabled] = useState(false);
     const [form, setForm] = useState({});
     const [fields, setFields] = useState([]);
@@ -44,7 +48,7 @@ const EditCredential = ({
                     : credential.environment ?? "",
         };
         const initialFields = propertiesToFields(credential.properties);
-        setForm({ ...initialForm, secret: "" });
+        setForm(initialForm);
         setFields(initialFields);
         setOldProperties({
             ...initialForm,
@@ -52,10 +56,19 @@ const EditCredential = ({
         });
         setFieldErrors({});
         setMainErrors({});
-        setOpen(true);
+        if (onOpenChange) onOpenChange(true);
+        else setInternalOpen(true);
     };
 
-    const handleClose = () => setOpen(false);
+    const handleClose = () => {
+        if (onOpenChange) onOpenChange(false);
+        else setInternalOpen(false);
+    };
+
+    useEffect(() => {
+        if (!controlledOpen) return;
+        if (controlledOpen && canUpdate) handleOpen();
+    }, [controlledOpen]);
 
     const handleSubmit = (event) => {
         event.preventDefault();
@@ -91,19 +104,21 @@ const EditCredential = ({
 
     return (
         <>
-            <Tooltip
-                title={canUpdate ? "Edit" : "You can't edit this credential"}
-            >
-                <span>
-                    <IconButton
-                        size="small"
-                        disabled={!canUpdate}
-                        onClick={handleOpen}
-                    >
-                        <EditOutlinedIcon fontSize="small" />
-                    </IconButton>
-                </span>
-            </Tooltip>
+            {renderTrigger && (
+                <Tooltip
+                    title={canUpdate ? "Edit" : "You can't edit this credential"}
+                >
+                    <span>
+                        <IconButton
+                            size="small"
+                            disabled={!canUpdate}
+                            onClick={handleOpen}
+                        >
+                            <EditOutlinedIcon fontSize="small" />
+                        </IconButton>
+                    </span>
+                </Tooltip>
+            )}
 
             <CModal
                 title={`Editing ${credential.name}`}
@@ -132,7 +147,7 @@ const EditCredential = ({
                             fieldErrors={fieldErrors}
                             errors={{ ...errors, ...mainErrors }}
                             environments={environments}
-                            secretPlaceholder="Leave blank to keep current secret"
+                            showSecret={false}
                         />
                     </Box>
                     <Box

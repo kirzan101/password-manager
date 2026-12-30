@@ -3,7 +3,6 @@ import axios from "@/Utilities/axios";
 import {
     Alert,
     Box,
-    Button,
     Card,
     CardActionArea,
     CardContent,
@@ -13,11 +12,13 @@ import {
     Stack,
     Typography,
 } from "@mui/material";
+import { CButton } from "@/Components";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import FolderRoundedIcon from "@mui/icons-material/FolderRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import EmptyResult from "@/Components/Utilities/EmptyResult";
 import CredentialCard from "../Cards/CredentialCard";
+import useCredentialCopy from "@/Composables/useCredentialCopy";
 
 const CardList = ({
     flash,
@@ -41,6 +42,7 @@ const CardList = ({
         setNotification({ message, severity });
         setNotificationKey((key) => key + 1);
     }, []);
+    const { copyToClipboard, copySecret, copyingSecretId } = useCredentialCopy(showNotification);
 
     const [paginationModel, setPaginationModel] = useState({
         page: 0,
@@ -87,76 +89,6 @@ const CardList = ({
         setSelectedGroup(null);
     }, [listing, JSON.stringify(queryParams)]);
 
-    /**
-     * Copy a regular field directly to the clipboard.
-     */
-    const copyToClipboard = async (value, fieldName) => {
-        if (typeof value !== "string" || !value.trim()) {
-            // showNotification(`${fieldName} is empty.`, "warning");
-            return;
-        }
-
-        try {
-            await navigator.clipboard.writeText(value);
-
-            // showNotification(`${fieldName} copied to clipboard.`);
-        } catch (error) {
-            console.error("Clipboard copy error:", error);
-
-            // showNotification(
-            //     "Unable to access the clipboard. Check your browser permissions.",
-            //     "error",
-            // );
-        }
-    };
-
-    /**
-     * Fetch the actual secret only when the user clicks Copy.
-     * The Laravel endpoint must authorize access before returning it.
-     */
-    const [copyingSecretId, setCopyingSecretId] = useState(null);
-
-    const copySecret = async (credentialId) => {
-        if (copyingSecretId !== null) return;
-
-        setCopyingSecretId(credentialId);
-
-        try {
-            const response = await axios.post(
-                `credentials/${credentialId}/reveal`,
-            );
-
-            const secret = response.data.secret;
-
-            if (typeof secret !== "string") {
-                throw new Error("Invalid secret response.");
-            }
-
-            await navigator.clipboard.writeText(secret);
-
-            showNotification("Secret copied to clipboard.");
-        } catch (error) {
-            console.error("Credential reveal failed.");
-
-            const status = error.response?.status;
-
-            const message =
-                status === 401
-                    ? "Please sign in again."
-                    : status === 403
-                      ? "You are not authorized to access this secret."
-                      : status === 404
-                        ? "Credential not found."
-                        : status === 429
-                          ? "Too many requests. Please try again later."
-                          : "Unable to copy the secret. Please try again.";
-
-            showNotification(message, "error");
-        } finally {
-            setCopyingSecretId(null);
-        }
-    };
-
     const selected = selectedGroup === null
         ? null
         : rows.find((group) => group.group === selectedGroup.value);
@@ -166,13 +98,41 @@ const CardList = ({
         <>
             {listing === "group" && selectedGroup !== null && (
                 <Stack spacing={1.5} sx={{ mb: 3 }}>
-                    <Button
+                    <CButton
                         startIcon={<ArrowBackRoundedIcon />}
                         onClick={() => setSelectedGroup(null)}
-                        sx={{ alignSelf: "flex-start", px: 0 }}
+                        sx={{
+                            alignSelf: "flex-start",
+                            borderRadius: 3,
+                            px: 2,
+                            fontWeight: 700,
+                            background: (theme) =>
+                                theme.palette.gradients.primary,
+                            boxShadow: (theme) =>
+                                theme.palette.shadows.primaryButton,
+                            transition: "all 0.2s ease",
+                            "&:hover": {
+                                background: (theme) =>
+                                    theme.palette.gradients.primaryHover,
+                                transform: "translateY(-2px)",
+                                boxShadow: (theme) =>
+                                    theme.palette.shadows.primaryButtonHover,
+                            },
+                            "&:active": {
+                                transform: "translateY(0)",
+                                boxShadow: (theme) =>
+                                    theme.palette.shadows.primaryButtonActive,
+                            },
+                            "& .MuiButton-startIcon": {
+                                transition: "transform 0.2s ease",
+                            },
+                            "&:hover .MuiButton-startIcon": {
+                                transform: "scale(1.15) rotate(-5deg)",
+                            },
+                        }}
                     >
                         Back to groups
-                    </Button>
+                    </CButton>
                     <Stack
                         direction="row"
                         spacing={1.5}
@@ -301,6 +261,7 @@ const CardList = ({
                                 errors={errors}
                                 environments={environments}
                                 onSuccess={fetchData}
+                                onNotification={showNotification}
                             />
                         </Grid>
                     ))}

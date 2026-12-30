@@ -38,9 +38,11 @@ Route::middleware(['auth'])->group(function () {
         Route::get('activity-logs', [\App\Http\Controllers\System\ActivityLogController::class, 'index'])->name('activity-logs.index');
 
         Route::resource('credentials', \App\Http\Controllers\CredentialController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::put('credentials/update-secret/{credentialId}', [\App\Http\Controllers\CredentialController::class, 'updateSecret'])->name('credentials.update-secret');
         Route::put('credentials/update-access/{credentialAccessId}', [\App\Http\Controllers\CredentialController::class, 'updateAccess'])->name('credentials.update-access');
         Route::post('credentials/share', [\App\Http\Controllers\CredentialController::class, 'share'])->name('credentials.share');
-        Route::delete('credentials/revoke-access/{credentialAccessId}', [\App\Http\Controllers\CredentialController::class, 'revokeAccess'])->name('credentials.revoke-access');
+        Route::delete('credentials/revoke-ac1cess/{credentialAccessId}', [\App\Http\Controllers\CredentialController::class, 'revokeAccess'])->name('credentials.revoke-access');
+        Route::put('credentials/set-favorite/{credentialId}', [\App\Http\Controllers\CredentialController::class, 'setFavorite'])->name('credentials.set-favorite');
     });
 
 

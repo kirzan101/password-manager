@@ -1,8 +1,8 @@
 import Grid from "@mui/material/Grid";
 
-const CFormRow = ({ children, spacing = 2, ...props }) => {
+const CFormRow = ({ children, spacing = 2, sx, ...props }) => {
     return (
-        <Grid container spacing={spacing} {...props}>
+        <Grid container spacing={spacing} sx={{ py: 1, ...sx }} {...props}>
             {children}
         </Grid>
     );

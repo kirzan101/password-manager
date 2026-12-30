@@ -20,6 +20,8 @@ use App\Traits\DetectsSoftDeletesTrait;
 use App\Traits\EnsureDataTrait;
 use App\Traits\EnsureSuccessTrait;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
+use App\Models\Credential;
 
 class ManageCredentialService implements ManageCredentialInterface
 {
@@ -201,6 +203,72 @@ class ManageCredentialService implements ManageCredentialInterface
     }
 
     /**
+     * Update the secret for a specific credential.
+     *
+     * @param int $credentialId
+     * @param string|null $newSecret
+     * @return StandardResponse
+     */
+    public function updateCredentialSecret(int $credentialId, ?string $newSecret): StandardResponse
+    {
+        try {
+            return DB::transaction(function () use ($credentialId, $newSecret) {
+                $credential = $this->fetch->showQuery(\App\Models\Credential::class, $credentialId)->firstOrFail();
+                $credential->secret = $newSecret;
+                $credential->save();
+
+                return StandardResponse::success(200, Helper::SUCCESS, 'Credential secret updated successfully!');
+            });
+        } catch (\Throwable $th) {
+            $code = $this->httpCode($th);
+            return StandardResponse::error($code, Helper::ERROR, $th->getMessage());
+        }
+    }
+
+    /**
+     * Set the favorite status for a specific credential.
+     *
+     * @param int $credentialId
+     * @param bool $isFavorite
+     * @return StandardResponse
+     */
+    public function setFavorite(int $credentialId, bool $isFavorite = false): StandardResponse
+    {
+        try {
+            return DB::transaction(function () use ($credentialId, $isFavorite) {
+                $profile = Auth::user()?->profile;
+                $credential = Credential::accessibleTo($profile)->findOrFail($credentialId);
+                $access = $credential->favoriteAccess($profile);
+                if (!$access) {
+                    throw new \Illuminate\Database\Eloquent\ModelNotFoundException();
+                }
+
+                if ($access->profile_id !== null) {
+                    $access->is_favorite = $isFavorite;
+                    $access->save();
+                } elseif ($isFavorite) {
+                    DB::table('credential_access_favorites')->upsert([
+                        'credential_access_id' => $access->id,
+                        'profile_id' => $profile->id,
+                    ], ['credential_access_id', 'profile_id'], ['profile_id']);
+                } else {
+                    DB::table('credential_access_favorites')
+                        ->where('credential_access_id', $access->id)
+                        ->where('profile_id', $profile->id)
+                        ->delete();
+                }
+
+                $message = $isFavorite ? 'Successfully set as favorite' : 'Successfully removed from favorites';
+
+                return StandardResponse::success(200, Helper::SUCCESS, $message);
+            });
+        } catch (\Throwable $th) {
+            $code = $this->httpCode($th);
+            return StandardResponse::error($code, Helper::ERROR, $th->getMessage());
+        }
+    }
+
+    /**
      * Process a ManageCredentialDTO into a CredentialDTO.
      */
     protected function processCredentialDTO(ManageCredentialDTO $manageCredentialDTO): \App\DTOs\CredentialDTO
@@ -211,7 +279,6 @@ class ManageCredentialService implements ManageCredentialInterface
             'group' => $manageCredentialDTO->group,
             'username' => $manageCredentialDTO->username,
             'secret' => $manageCredentialDTO->secret,
-            'is_favorite' => $manageCredentialDTO->is_favorite,
             'category' => $manageCredentialDTO->category,
             'environment' => $manageCredentialDTO->environment,
             'properties' => $manageCredentialDTO->properties,

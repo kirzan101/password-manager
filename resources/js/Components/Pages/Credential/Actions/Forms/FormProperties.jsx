@@ -80,6 +80,7 @@ const FormProperties = ({
                             onChange={(e) =>
                                 update(field.id, { key: e.target.value })
                             }
+                            slotProps={{ htmlInput: { maxLength: 50 } }}
                             sx={{ width: "35%" }}
                         />
                         <TextField
@@ -89,6 +90,7 @@ const FormProperties = ({
                             onChange={(e) =>
                                 update(field.id, { value: e.target.value })
                             }
+                            slotProps={{ htmlInput: { maxLength: 50 } }}
                             error={
                                 !!fieldErrors[field.id]?.value ||
                                 !!errors[`properties.data.${field.key}`]

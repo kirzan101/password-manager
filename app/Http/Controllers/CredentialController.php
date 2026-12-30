@@ -83,7 +83,6 @@ class CredentialController extends Controller
                 ? null
                 : $request->input('environment'),
             'properties' => $request->input('properties'),
-            'is_favorite' => false,
             'access' => $access,
         ]);
         $result = $this->credential->storeNewCredential($manageCredentialDTO);
@@ -115,14 +114,11 @@ class CredentialController extends Controller
             'name' => $request->input('name'),
             'group' => $request->exists('group') ? $request->input('group') : $existing->group,
             'username' => $request->input('username') ?? '',
-            'secret' => $request->input('secret') ?: $existing->secret,
             'category' => $request->input('category'),
             'environment' => $request->input('category') === 'network'
                 ? null
                 : ($request->exists('environment') ? $request->input('environment') : $existing->environment),
             'properties' => $request->input('properties'),
-            'is_favorite' => $existing->is_favorite,
-            'created_by' => $existing->created_by,
         ]);
         $result = $this->credential->updateCredential($manageCredentialDTO, $id);
 
@@ -154,6 +150,37 @@ class CredentialController extends Controller
 
         // Log the activity
         $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'delete');
+
+        return $this->returnMessage($result);
+    }
+
+    /**
+     * Update the secret for a specific credential.
+     */
+    public function updateSecret(Request $request, int $credentialId)
+    {
+        // Verify if the current user has permission to update the secret
+        if (Gate::denies('update', new Credential())) {
+            return Inertia::render('Error', [
+                'code' => 403,
+                'message' => 'You do not have permission to update this credential.'
+            ]);
+        }
+
+        $request->validate([
+            'secret' => ['required', 'string'],
+        ]);
+
+        $newSecret = $request->input('secret');
+        $result = $this->credential->updateCredentialSecret($credentialId, $newSecret);
+
+        // Clone the current HTTP request to avoid modifying the original request object,
+        // then add (merge) the 'credential_id' parameter into the cloned request.
+        $request = clone $request;
+        $request->merge(['credential_id' => $credentialId]);
+
+        // Log the activity
+        $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'updateSecret');
 
         return $this->returnMessage($result);
     }
@@ -236,6 +263,19 @@ class CredentialController extends Controller
         // Log the activity
         $request->merge(['credential_access_id' => $credentialAccessId]);
         $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'updateAccess');
+
+        return $this->returnMessage($result);
+    }
+
+    /**
+     * Set the favorite status for a specific credential.
+     */
+    public function setFavorite(Request $request, int $credentialId)
+    {
+        $request->validate(['is_favorite' => ['required', 'boolean']]);
+        Credential::accessibleTo($request->user()?->profile)->findOrFail($credentialId);
+
+        $result = $this->credential->setFavorite($credentialId, $request->boolean('is_favorite'));
 
         return $this->returnMessage($result);
     }

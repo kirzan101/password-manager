@@ -16,6 +16,7 @@ const FormCredential = ({
     errors = {},
     isReadonly = false,
     secretPlaceholder,
+    showSecret = true,
     environments = [],
 }) => {
     const handleChange = (field) => (e) => {
@@ -37,6 +38,7 @@ const FormCredential = ({
                     error={!!errors.name}
                     helperText={errors.name}
                     isReadonly={isReadonly}
+                    maxLength={50}
                 />
             </CFormGrid>
             <CFormGrid size={{ xs: 12 }}>
@@ -49,6 +51,7 @@ const FormCredential = ({
                     error={!!errors.group}
                     helperText={errors.group}
                     isReadonly={isReadonly}
+                    maxLength={50}
                 />
             </CFormGrid>
             {form.category !== "network" && (
@@ -76,21 +79,24 @@ const FormCredential = ({
                     error={!!errors.username}
                     helperText={errors.username}
                     isReadonly={isReadonly}
+                    maxLength={50}
                 />
             </CFormGrid>
-            <CFormGrid size={{ xs: 12 }}>
-                <CPasswordField
-                    label="Secret"
-                    placeholder={secretPlaceholder}
-                    id="secret"
-                    name="secret"
-                    value={form.secret}
-                    onChange={handleChange("secret")}
-                    error={!!errors.secret}
-                    helperText={errors.secret}
-                    isReadonly={isReadonly}
-                />
-            </CFormGrid>
+            {showSecret && (
+                <CFormGrid size={{ xs: 12 }}>
+                    <CPasswordField
+                        label="Secret"
+                        placeholder={secretPlaceholder}
+                        id="secret"
+                        name="secret"
+                        value={form.secret ?? ""}
+                        onChange={handleChange("secret")}
+                        error={!!errors.secret}
+                        helperText={errors.secret}
+                        isReadonly={isReadonly}
+                    />
+                </CFormGrid>
+            )}
 
             {form.category && (
                 <CFormGrid size={{ xs: 12 }}>
@@ -113,6 +119,9 @@ const FormCredential = ({
                     error={!!errors.notes}
                     helperText={errors.notes}
                     isReadonly={isReadonly}
+                    maxLength={250}
+                    multiline
+                    minRows={3}
                 />
             </CFormGrid>
         </CFormRow>

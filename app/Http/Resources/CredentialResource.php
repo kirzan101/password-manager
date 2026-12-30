@@ -5,6 +5,8 @@ namespace App\Http\Resources;
 use App\Traits\ReturnDatetimeFormat;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class CredentialResource extends JsonResource
 {
@@ -35,7 +37,7 @@ class CredentialResource extends JsonResource
             'category' => $this->category,
             'environment' => $this->environment,
             'properties' => $this->properties,
-            'is_favorite' => $this->is_favorite,
+            'is_favorite' => $this->currentUserFavorite(),
             'notes' => $this->notes,
             'ownerName' => $this->ownerProfileName(),
             'createdByName' => $this->createdByName(),
@@ -49,6 +51,28 @@ class CredentialResource extends JsonResource
             'shared_user_groups' => $this->sharedUserGroups(),
             'owner_profile_id' => $this->owner_profile_id,
         ];
+    }
+
+    private function currentUserFavorite(): bool
+    {
+        $profile = Auth::user()?->profile;
+        if (!$profile) {
+            return false;
+        }
+
+        $access = $this->resource->favoriteAccess($profile);
+        if (!$access) {
+            return false;
+        }
+
+        if ($access->profile_id !== null) {
+            return $access->is_favorite;
+        }
+
+        return DB::table('credential_access_favorites')
+            ->where('credential_access_id', $access->id)
+            ->where('profile_id', $profile->id)
+            ->exists();
     }
 
     /**

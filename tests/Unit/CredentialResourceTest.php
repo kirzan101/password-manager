@@ -45,6 +45,9 @@ class CredentialResourceTest extends TestCase
 
         $credential = Mockery::mock(Credential::class)->makePartial();
         $credential->shouldReceive('credentialAccesses')->times(3)->andReturn($levels, $profilesQuery, $groupsQuery);
+        $credential->setRelation('credentialAccesses', collect([
+            (new CredentialAccess())->forceFill(['profile_id' => 11, 'is_favorite' => true]),
+        ]));
         foreach (['ownerProfile', 'createdBy', 'updatedBy', 'deletedBy'] as $relation) {
             $credential->setRelation($relation, null);
         }
@@ -52,6 +55,7 @@ class CredentialResourceTest extends TestCase
         $data = (new CredentialResource($credential))->toArray(Request::create('/'));
 
         $this->assertSame('editor', $data['current_user_access_level']);
+        $this->assertTrue($data['is_favorite']);
     }
 
     public function test_shared_targets_include_access_details_and_remain_lists(): void
