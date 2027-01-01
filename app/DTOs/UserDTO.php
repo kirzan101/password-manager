@@ -23,11 +23,7 @@ class UserDTO extends BaseDTO
         public readonly bool $is_first_login = true,
         ?int $id = null,
     ) {
-        // If no password is provided, default to the username (if set)
-        $rawPassword = $password ?? $this->username;
-
-        // If still null (username also not set), leave as null
-        $this->password = $rawPassword !== null ? $rawPassword : null;
+        $this->password = $password;
 
         parent::__construct($id);
     }

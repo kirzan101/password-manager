@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Auth\Notifications\ResetPassword;
 use RuntimeException;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\ServiceProvider;
@@ -93,5 +94,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         JsonResource::withoutWrapping();
+
+        ResetPassword::createUrlUsing(function ($user, string $token) {
+            return rtrim(config('app.url'), '/').'/reset-password/'.rawurlencode($token)
+                .'?email='.rawurlencode($user->getEmailForPasswordReset());
+        });
     }
 }

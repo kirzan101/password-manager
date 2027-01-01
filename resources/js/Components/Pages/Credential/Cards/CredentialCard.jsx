@@ -32,6 +32,7 @@ import ShareCredential from "../Share/ShareCredential";
 import AccessLevelBadge from "./Components/AccessLevelBadge";
 import {
     canManageCredentialAccess,
+    canDeleteCredential,
     isCredentialOwner,
 } from "../Share/accessPermissions";
 import { formatLabel, propertiesToFields } from "../categoryDefaults";
@@ -106,11 +107,7 @@ const CredentialCard = ({
         auth?.user,
         can,
     );
-    const canDelete = Boolean(
-        auth?.user?.isAdmin ||
-        isCredentialOwner(credential, auth?.user) ||
-        (canManageAccess && can?.includes("delete-credentials")),
-    );
+    const canDelete = canDeleteCredential(credential, auth?.user, can);
     const canShare = Boolean(
         auth?.user?.isAdmin ||
         isCredentialOwner(credential, auth?.user) ||

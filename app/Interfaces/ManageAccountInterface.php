@@ -28,7 +28,7 @@ interface ManageAccountInterface
      * @param int $profileId
      * @return ModelResponse
      */
-    public function updateUserProfile(AccountDTO $accountDTO, int $profileId): ModelResponse;
+    public function updateUserProfile(AccountDTO $accountDTO, int $profileId, bool $updateAssignments = false): ModelResponse;
 
     /**
      * Update the basic profile information for a user.

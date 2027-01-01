@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\IndexResource\ActivityLogIndexResource;
 use App\Http\Resources\ActivityLogResource;
 use App\Interfaces\FetchInterfaces\ActivityLogFetchInterface;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class ActivityLogApiController extends Controller
 {
@@ -17,6 +19,7 @@ class ActivityLogApiController extends Controller
      */
     public function index(Request $request)
     {
+        Gate::authorize('view', new ActivityLog());
         // Set default pagination and sorting
         $request->merge([
             'per_page' => $request->input('per_page', 10),
@@ -52,6 +55,7 @@ class ActivityLogApiController extends Controller
      */
     public function searchIndex(Request $request)
     {
+        Gate::authorize('view', new ActivityLog());
         // Set default pagination and sorting
         $request->merge([
             'per_page' => $request->input('per_page', 50),

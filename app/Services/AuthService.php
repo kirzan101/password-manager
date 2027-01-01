@@ -34,7 +34,7 @@ class AuthService implements AuthInterface
         try {
             $isLoggedIn = false;
 
-            if (filter_var($request['username'], FILTER_VALIDATE_EMAIL)) {
+            if (filter_var($request['username'], FILTER_VALIDATE_EMAIL) && !User::where('username', $request['username'])->exists()) {
                 // Attempt authentication using email
                 $isLoggedIn = Auth::attempt([
                     'email' => $request['username'],
@@ -64,6 +64,11 @@ class AuthService implements AuthInterface
                 $user->save();
 
                 Auth::getSession()->regenerate();
+                Auth::getSession()->put(
+                    'password_hash_'.Auth::getDefaultDriver(),
+                    Auth::guard()->hashPasswordForCookie($user->getAuthPassword()),
+                );
+                Auth::getSession()->put('account_session_token', (string) $user->getRememberToken());
 
                 return ModelResponse::success(200, Helper::SUCCESS, 'Logged in successfully!', Auth::user(), Auth::id());
             }

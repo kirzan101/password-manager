@@ -9,6 +9,7 @@ use App\Rules\UniqueIgnoringSoftDeletes;
 use App\Traits\TrimsInputTrait;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UserFormRequest extends FormRequest
 {
@@ -31,11 +32,11 @@ class UserFormRequest extends FormRequest
     public function authorize(): bool
     {
         $user = $this->user();
-        $routeParam = $this->route('users');
+        $routeParam = $this->route('user');
 
         // If the route parameter is numeric, treat it as an existing model (update)
         if (is_numeric($routeParam)) {
-            $model = User::find($routeParam);
+            $model = User::findOrFail($routeParam);
             return $user->can(Helper::ACTION_TYPE_UPDATE, $model);
         }
 
@@ -55,6 +56,9 @@ class UserFormRequest extends FormRequest
      */
     public function rules(): array
     {
+        $routeUser = $this->route('user');
+        $user = $routeUser instanceof User ? $routeUser : ($routeUser ? User::find($routeUser) : null);
+
         return [
             'username' => [
                 'required',
@@ -63,17 +67,18 @@ class UserFormRequest extends FormRequest
                 new UniqueIgnoringSoftDeletes(User::class, 'username', $this->user_id)
             ],
             'email' => [
-                'required',
+                $user && !$user->is_first_login ? 'required' : 'nullable',
                 'email',
                 'max:255',
-                new UniqueIgnoringSoftDeletes(User::class, 'email', $this->user_id)
+                Rule::unique('users', 'email')->ignore($user?->id),
             ],
             'first_name' => 'required|string|max:50',
             'middle_name' => 'nullable|string|max:50',
             'last_name' => 'required|string|max:50',
             'nickname' => 'nullable|string|max:50',
+            'position' => 'nullable|string|max:255',
             'type' => 'required|in:' . implode(',', Helper::ACCOUNT_TYPES),
-            'user_group_id' => 'required|exists:user_groups,id',
+            'user_group_id' => 'nullable|exists:user_groups,id',
             'role_ids' => 'nullable|array',
             'role_ids.*' => 'exists:roles,id', // Each role ID must exist in the roles table
             'contact_numbers' => 'nullable|array',

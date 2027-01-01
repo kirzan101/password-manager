@@ -89,7 +89,7 @@ const UserContent = ({
             </Grid>
 
             {/* Display flash messages if they exist */}
-            {flash?.error && <AlertTransaction flash={flash} />}
+            {(flash?.error || flash?.success) && <AlertTransaction flash={flash} />}
 
             <TableUser
                 flash={flash}

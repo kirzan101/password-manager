@@ -6,7 +6,7 @@ import {
     Box,
     Divider,
 } from "@mui/material";
-import { CTextField, CButton, CAlertError, CPasswordField } from "@/Components";
+import { CTextField, CButton, CAlertError, CAlertSuccess, CPasswordField } from "@/Components";
 import { useTheme, useMediaQuery } from "@mui/material";
 import { useState } from "react";
 import { router, Head, usePage } from "@inertiajs/react";
@@ -114,6 +114,12 @@ const Login = ({ flash, errors }) => {
                         <Typography variant="h4" fontWeight="bold">
                             Welcome!
                         </Typography>
+
+                        {flash?.success && (
+                            <CAlertSuccess sx={{ mt: 2, textAlign: "left" }}>
+                                {flash.success}
+                            </CAlertSuccess>
+                        )}
 
                         {errors.error && (
                             <CAlertError sx={{ mt: 2 }}>

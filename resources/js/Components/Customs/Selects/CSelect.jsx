@@ -7,6 +7,7 @@ const CSelect = ({
     onChange,
     label,
     error,
+    helperText,
     isReadonly = false,
     tabIndex,
     slotProps = {},
@@ -20,7 +21,7 @@ const CSelect = ({
             value={value}
             onChange={onChange}
             error={!!error}
-            helperText={error}
+            helperText={helperText ?? error}
             isReadonly={isReadonly}
             tabIndex={tabIndex}
             required={required}

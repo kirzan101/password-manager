@@ -18,21 +18,49 @@ class ActivityLoggerServiceTest extends TestCase
         $activityLog = Mockery::mock(ActivityLogInterface::class);
         $activityLog->shouldReceive('storeActivityLog')->once()
             ->with(Mockery::on(fn (ActivityLogDTO $dto) =>
-                $dto->old_properties === ['name' => 'Old name'] &&
-                $dto->properties === ['name' => 'New name']
+                $dto->old_properties === ['access_level' => 'viewer'] &&
+                $dto->properties === ['credential_id' => 42]
             ))
             ->andReturn(ModelResponse::success());
 
         $request = Request::create('/', 'PUT', [
             'name' => 'New name',
+            'credential_id' => 42,
             'secret' => 'new secret',
-            'old_properties' => ['name' => 'Old name', 'secret' => 'old secret'],
+            'properties' => ['data' => ['password' => 'nested secret']],
+            'old_properties' => [
+                'name' => 'Old name',
+                'secret' => 'old secret',
+                'access_level' => 'viewer',
+                'properties' => ['data' => ['password' => 'nested old secret']],
+            ],
         ]);
         $result = (new ActivityLoggerService($activityLog))->addLog(
             StandardResponse::success(),
             $request,
             'credentials',
             'update',
+        );
+
+        $this->assertSame('success', $result->status);
+    }
+
+    public function test_nested_sensitive_fields_are_removed_from_other_modules(): void
+    {
+        $activityLog = Mockery::mock(ActivityLogInterface::class);
+        $activityLog->shouldReceive('storeActivityLog')->once()
+            ->with(Mockery::on(fn (ActivityLogDTO $dto) =>
+                $dto->properties === ['nested' => ['name' => 'safe']] &&
+                $dto->old_properties === ['nested' => ['name' => 'old']]
+            ))->andReturn(ModelResponse::success());
+
+        $request = Request::create('/', 'PUT', [
+            'nested' => ['name' => 'safe', 'password' => 'hidden', 'token' => 'hidden'],
+            'old_properties' => ['nested' => ['name' => 'old', 'secret' => 'hidden']],
+        ]);
+
+        $result = (new ActivityLoggerService($activityLog))->addLog(
+            StandardResponse::success(), $request, 'users', 'update',
         );
 
         $this->assertSame('success', $result->status);

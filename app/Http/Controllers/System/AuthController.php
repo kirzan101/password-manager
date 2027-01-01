@@ -12,9 +12,13 @@ use App\Interfaces\ActivityLoggerInterface;
 use App\Interfaces\AuthInterface;
 use App\Interfaces\CurrentUserInterface;
 use App\Interfaces\ManageAccountInterface;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class AuthController extends Controller
@@ -46,9 +50,11 @@ class AuthController extends Controller
 
         $loginResult = $this->auth->login($request->toArray());
 
-        if ($loginResult->code >= 400 && $loginResult->code < 500) {
+        if ($loginResult->code >= 400) {
             return back()->withErrors([
-                'error' => $loginResult->message,
+                'error' => $loginResult->code >= 500
+                    ? ErrorHelper::productionErrorMessage($loginResult->code, $loginResult->message)
+                    : $loginResult->message,
             ]);
         }
 
@@ -93,10 +99,7 @@ class AuthController extends Controller
      */
     public function changePassword(ChangePasswordFormRequest $request)
     {
-        // Prefer using request->filled() over exists() for clarity
-        $profileId = $request->filled('profile_id')
-            ? $request->input('profile_id')
-            : Auth::user()->profile->id;
+        $profileId = Auth::user()->profile->id;
 
         // Merge the resolved profile_id back into the request so DTO sees it
         $request->merge(['profile_id' => $profileId]);
@@ -130,6 +133,11 @@ class AuthController extends Controller
      */
     public function resetPassword(int $userId)
     {
+        $user = User::findOrFail($userId);
+        Gate::authorize('reset', $user);
+        if (!$user->email) {
+            return redirect()->back()->with('error', 'This account has no email address. Add one before sending a password reset link.');
+        }
         $resetResult = $this->manageAccount->resetPassword($userId);
 
         // Normalize error message for production
@@ -137,10 +145,7 @@ class AuthController extends Controller
 
         // Handle error
         if ($resetResult->status === Helper::ERROR) {
-            return Inertia::render('Error', [
-                'code'    => $resetResult->code,
-                'message' => $productionErrorMessage,
-            ]);
+            return redirect()->back()->with('error', $productionErrorMessage);
         }
 
         // Log the successful password reset activity
@@ -157,6 +162,7 @@ class AuthController extends Controller
      */
     public function setUserStatus(int $userId)
     {
+        Gate::authorize('setStatus', User::findOrFail($userId));
         $statusResult = $this->manageAccount->setUserActiveStatus($userId);
 
         // Normalize error message for production
@@ -197,13 +203,22 @@ class AuthController extends Controller
      */
     public function firstLoginChangePassword(Request $request)
     {
+        abort_unless($this->currentUser->isFirstLogin(), 403);
         // Validate the request
-        $request->validate([
-            'password' => 'required|string|min:8|max:50|confirmed', // this validation combine password + password_confirmation in one rule
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($request->user()->id)],
+            'password' => [
+                'required', 'string', 'min:8', 'max:50', 'confirmed',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                    if (is_string($value) && Hash::check($value, $request->user()->password)) {
+                        $fail('Your new password must be different from your current password.');
+                    }
+                },
+            ],
         ]);
 
         // Build the DTO from the request
-        $firstLoginChangePasswordDTO = FirstLoginChangePasswordDTO::fromArray($request->toArray());
+        $firstLoginChangePasswordDTO = FirstLoginChangePasswordDTO::fromArray($validated);
         $firstLoginChangePasswordDTO = $firstLoginChangePasswordDTO->withProfile($this->currentUser->getProfileId());
 
         // Call service
@@ -219,6 +234,8 @@ class AuthController extends Controller
                 'message' => $productionErrorMessage,
             ]);
         }
+
+        $request->user()->refresh();
 
         // Log the successful first login password change activity
         // add profile_id to the request for logging

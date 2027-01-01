@@ -45,7 +45,7 @@ trait ReturnModulePermissionTrait
 
             $permissionLists = $profile->profileRoles
                 ->map(fn($pr) => $pr->role)
-                ->filter()
+                ->filter(fn($role) => $role && $role->is_active)
                 ->map(fn($role) => $role->rolePermissions)
                 ->flatten()
                 ->map(fn($rp) => $rp->permission)
@@ -95,7 +95,7 @@ trait ReturnModulePermissionTrait
 
             $permissionLists = $profile->profileRoles
                 ->map(fn($pr) => $pr->role)
-                ->filter()
+                ->filter(fn($role) => $role && $role->is_active)
                 ->map(fn($role) => $role->rolePermissions)
                 ->flatten()
                 ->map(fn($rp) => $rp->permission)

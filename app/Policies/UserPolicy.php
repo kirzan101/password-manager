@@ -28,7 +28,8 @@ class UserPolicy extends BasePolicy
      */
     public function update(User $user, User $profile): bool
     {
-        return $this->canDo($user, Helper::ACTION_TYPE_UPDATE, $profile);
+        return (!$profile->is_admin || $user->is_admin)
+            && $this->canDo($user, Helper::ACTION_TYPE_UPDATE, $profile);
     }
 
     /**
@@ -60,7 +61,8 @@ class UserPolicy extends BasePolicy
      */
     public function reset(User $user, User $profile): bool
     {
-        return $this->canDo($user, Helper::ACTION_TYPE_RESET, $profile);
+        return (!$profile->is_admin || $user->is_admin)
+            && $this->canDo($user, Helper::ACTION_TYPE_RESET, $profile);
     }
 
     /**
@@ -68,7 +70,8 @@ class UserPolicy extends BasePolicy
      */
     public function setStatus(User $user, User $profile): bool
     {
-        return $this->canDo($user, Helper::ACTION_TYPE_SET_STATUS, $profile);
+        return (!$profile->is_admin || $user->is_admin)
+            && $this->canDo($user, Helper::ACTION_TYPE_SET_STATUS, $profile);
     }
 
     /**

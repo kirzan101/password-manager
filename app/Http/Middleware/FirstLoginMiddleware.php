@@ -23,6 +23,10 @@ class FirstLoginMiddleware
             $user->is_first_login &&
             !$request->routeIs('first-login')
         ) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => 'You must change your password before continuing.'], 403);
+            }
+
             return redirect()->route('first-login');
         }
 

@@ -29,7 +29,9 @@ use App\Traits\EnsureSuccessTrait;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class ManageAccountService implements ManageAccountInterface
@@ -123,10 +125,10 @@ class ManageAccountService implements ManageAccountInterface
      * @param int $profileId
      * @return ModelResponse
      */
-    public function updateUserProfile(AccountDTO $accountDTO, int $profileId): ModelResponse
+    public function updateUserProfile(AccountDTO $accountDTO, int $profileId, bool $updateAssignments = false): ModelResponse
     {
         try {
-            return DB::transaction(function () use ($accountDTO, $profileId) {
+            return DB::transaction(function () use ($accountDTO, $profileId, $updateAssignments) {
 
                 // Get the profile by profile ID
                 $profile = $this->fetch
@@ -154,8 +156,7 @@ class ManageAccountService implements ManageAccountInterface
 
                 // Check if user is first login
                 if (!$user->is_first_login) {
-                    // do not update the first_login field if the user is not on their first login
-                    $userDTO = $userDTO->isAlreadyLoggedIn($user->toArray()); // user here is the existing user model, we convert it to array to pass to the DTO
+                    $userDTO = $userDTO->isAlreadyLoggedIn($userDTO->toArray());
                 }
 
                 $userResult = $this->user->updateUser($userDTO, $user->id);
@@ -163,26 +164,28 @@ class ManageAccountService implements ManageAccountInterface
                 // Ensure user update was successful
                 $this->ensureSuccess($userResult->toArray(), 'User update failed!');
 
-                // Update user group if provided
-                if (!empty($accountDTO->user_group_id)) {
-                    $profileUserGroupDto = ProfileUserGroupDTO::fromArray([
-                        'profile_id' => $profile->id,
-                        'user_group_id' => $accountDTO->user_group_id
-                    ]);
-                    $profileUserGroupResult = $this->profileUserGroup->updateProfileUserGroupWithProfileId($profileUserGroupDto, $profileId);
+                if ($updateAssignments) {
+                    if ($accountDTO->user_group_id !== null) {
+                        $profileUserGroupDto = ProfileUserGroupDTO::fromArray([
+                            'profile_id' => $profile->id,
+                            'user_group_id' => $accountDTO->user_group_id
+                        ]);
+                        $profileUserGroupResult = $profile->profileUserGroup
+                            ? $this->profileUserGroup->updateProfileUserGroupWithProfileId($profileUserGroupDto, $profileId)
+                            : $this->profileUserGroup->storeProfileUserGroup($profileUserGroupDto);
+                        $this->ensureSuccess($profileUserGroupResult->toArray(), 'Profile user group update failed!');
+                    } elseif ($profile->profileUserGroup) {
+                        $profileUserGroupResult = $this->profileUserGroup->deleteProfileUserGroupWithProfileId($profileId);
+                        $this->ensureSuccess($profileUserGroupResult->toArray(), 'Profile user group removal failed!');
+                    }
 
-                    // Ensure profile user group update was successful
-                    $this->ensureSuccess($profileUserGroupResult->toArray(), 'Profile user group update failed!');
-                }
-
-                // Update profile roles
-                if (is_array($accountDTO->role_ids) && !empty($accountDTO->role_ids)) {
-                    $manageRoleResult = $this->profileRole->updateMultipleProfileRoles($profile->id, $accountDTO->role_ids);
-                    $this->ensureSuccess($manageRoleResult->toArray(), 'Profile roles update failed!');
-                } else {
-                    // If no role IDs are provided, remove all roles associated with the profile
-                    $removeRolesResult = $this->profileRole->removeProfileRolesByProfileId($profile->id);
-                    $this->ensureSuccess($removeRolesResult->toArray(), 'Failed to remove profile roles!');
+                    if (!empty($accountDTO->role_ids)) {
+                        $manageRoleResult = $this->profileRole->updateMultipleProfileRoles($profile->id, $accountDTO->role_ids);
+                        $this->ensureSuccess($manageRoleResult->toArray(), 'Profile roles update failed!');
+                    } else {
+                        $removeRolesResult = $this->profileRole->removeProfileRolesByProfileId($profile->id);
+                        $this->ensureSuccess($removeRolesResult->toArray(), 'Failed to remove profile roles!');
+                    }
                 }
 
                 return ModelResponse::success(200, Helper::SUCCESS, 'Profile updated successfully!', $profile, $profile->id);
@@ -311,20 +314,40 @@ class ManageAccountService implements ManageAccountInterface
     public function resetPassword(int $userId): ModelResponse
     {
         try {
-            return DB::transaction(function () use ($userId) {
-                $user = $this->fetch->showQuery(User::class, $userId)->firstOrFail();
+            $user = $this->fetch->showQuery(User::class, $userId)->firstOrFail();
 
-                // set default password to username
-                $new_password = bcrypt($user->username);
+            if (!$user->email) {
+                throw new RuntimeException('This account has no email address. Add one before sending a password reset link.');
+            }
 
-                $user->update([
-                    'password' => $new_password,
+            $mailer = config('mail.default');
+            $transport = config("mail.mailers.{$mailer}.transport");
+            if (!app()->environment('testing') && !in_array($transport, ['smtp', 'sendmail', 'ses', 'ses-v2', 'postmark', 'resend'], true)) {
+                throw new RuntimeException('Configure a real email delivery service before sending password links.');
+            }
+            if (!app()->environment(['local', 'testing']) && !str_starts_with((string) config('app.url'), 'https://')) {
+                throw new RuntimeException('Configure an HTTPS APP_URL before sending password links.');
+            }
+
+            return DB::transaction(function () use ($user) {
+                $status = Password::sendResetLink(['email' => $user->email]);
+                if ($status !== Password::RESET_LINK_SENT) {
+                    throw new RuntimeException($status === Password::RESET_THROTTLED
+                        ? 'Please wait before sending another password link.'
+                        : 'Unable to send the password link.');
+                }
+
+                $user->forceFill([
+                    'password' => bcrypt(Str::random(64)),
                     'is_first_login' => true,
-                ]);
+                    'remember_token' => Str::random(60),
+                    'api_token' => null,
+                ])->save();
 
-                return ModelResponse::success(200, Helper::SUCCESS, 'Successfully reset password!');
+                return ModelResponse::success(200, Helper::SUCCESS, 'Password setup link sent by email.');
             });
         } catch (\Throwable $th) {
+            report($th);
             $code = $this->httpCode($th);
             return ModelResponse::error($code, Helper::ERROR, $th->getMessage());
         }
@@ -354,7 +377,12 @@ class ManageAccountService implements ManageAccountInterface
                     throw new RuntimeException("User status is in an unexpected state: {$currentStatus}");
                 }
 
-                $user->update(['status' => $newStatus]);
+                $changes = ['status' => $newStatus];
+                if ($newStatus === Helper::ACCOUNT_STATUS_INACTIVE) {
+                    $changes['remember_token'] = Str::random(60);
+                    $changes['api_token'] = null;
+                }
+                $user->forceFill($changes)->save();
 
                 return ModelResponse::success(200, Helper::SUCCESS, "Successfully changed status to {$newStatus}!");
             });
@@ -373,45 +401,48 @@ class ManageAccountService implements ManageAccountInterface
     public function firstLoginChangePassword(FirstLoginChangePasswordDTO $firstLoginChangePasswordDTO): ModelResponse
     {
         try {
-            // Get the profile by profile ID
-            $profile = $this->fetch
-                ->showQuery(Profile::class, $firstLoginChangePasswordDTO->profile_id)
-                ->with('user')
-                ->firstOrFail();
+            return DB::transaction(function () use ($firstLoginChangePasswordDTO) {
+                $profile = $this->fetch
+                    ->showQuery(Profile::class, $firstLoginChangePasswordDTO->profile_id)
+                    ->with('user')
+                    ->firstOrFail();
 
-            $user = $profile->user;
+                $user = $profile->user;
 
-            if (!$user) {
-                throw new RuntimeException('User associated with the profile not found.');
-            }
+                if (!$user) {
+                    throw new RuntimeException('User associated with the profile not found.');
+                }
 
-            // Update user password
-            $user = $this->base->update($user, [
-                'is_first_login' => false,
-                'password' => bcrypt($firstLoginChangePasswordDTO->password), // Access DTO property
-            ]);
+                if ($user->email !== $firstLoginChangePasswordDTO->email) {
+                    $user->email_verified_at = null;
+                }
+                $user = $this->base->update($user, [
+                    'is_first_login' => false,
+                    'email' => $firstLoginChangePasswordDTO->email,
+                    'password' => bcrypt($firstLoginChangePasswordDTO->password),
+                ]);
 
-            if (!$user) {
-                throw new RuntimeException('User password update failed!');
-            }
+                if (!$user) {
+                    throw new RuntimeException('User password update failed!');
+                }
 
-            // update profile updated_at and updated_by
-            $profile = $this->base->update($profile, [
-                'updated_at' => now(),
-                'updated_by' => $this->currentUser->getProfileId(),
-            ]);
+                $profile = $this->base->update($profile, [
+                    'updated_at' => now(),
+                    'updated_by' => $this->currentUser->getProfileId(),
+                ]);
 
-            if (!$profile) {
-                throw new RuntimeException('Profile update failed!');
-            }
+                if (!$profile) {
+                    throw new RuntimeException('Profile update failed!');
+                }
 
-            return ModelResponse::success(
-                200,
-                Helper::SUCCESS,
-                'Password changed successfully!',
-                $profile,
-                $profile->id
-            );
+                return ModelResponse::success(
+                    200,
+                    Helper::SUCCESS,
+                    'Email and password updated successfully!',
+                    $profile,
+                    $profile->id
+                );
+            });
         } catch (\Throwable $th) {
             $code = $this->httpCode($th);
             return ModelResponse::error($code, Helper::ERROR, $th->getMessage());

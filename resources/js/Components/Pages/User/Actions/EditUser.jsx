@@ -88,7 +88,7 @@ const EditUser = ({
 
         // submission here
         router.post(
-            `/users/${user.id}`,
+            `/users/${user.user_id}`,
             {
                 _method: "PUT",
                 forceFormData: true,

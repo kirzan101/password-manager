@@ -11,20 +11,22 @@ Route::middleware(['guest'])->group(function () {
     Route::get('/login', [\App\Http\Controllers\System\AuthController::class, 'index'])->name('login');
 });
 
-Route::post('/login', [\App\Http\Controllers\System\AuthController::class, 'login']);
-Route::middleware(['auth'])->group(function () {
+Route::get('/reset-password/{token}', [\App\Http\Controllers\System\PasswordResetController::class, 'show'])->name('password.reset');
+Route::post('/reset-password', [\App\Http\Controllers\System\PasswordResetController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
+Route::post('/login', [\App\Http\Controllers\System\AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::middleware(['auth', 'active.account', 'auth.session'])->group(function () {
     Route::get('/first-login', [\App\Http\Controllers\System\AuthController::class, 'firstLogin'])->name('first-login');
     Route::post('/first-login-change-password', [\App\Http\Controllers\System\AuthController::class, 'firstLoginChangePassword'])->name('first-login-change-password');
 
     Route::post('/logout', [\App\Http\Controllers\System\AuthController::class, 'logout']);
-    Route::put('/change-password', [\App\Http\Controllers\System\AuthController::class, 'changePassword'])->name('change-password');
-    Route::put('/reset-password/{userId}', [\App\Http\Controllers\System\AuthController::class, 'resetPassword'])->name('reset-password');
-    Route::put('/set-user-status/{userId}', [\App\Http\Controllers\System\AuthController::class, 'setUserStatus'])->name('set-user-status');
+    Route::put('/change-password', [\App\Http\Controllers\System\AuthController::class, 'changePassword'])->middleware('first.login')->name('change-password');
     Route::put('/change-avatar/{profileId?}', [\App\Http\Controllers\System\UserController::class, 'changeAvatar'])->name('change-avatar');
     Route::put('/remove-avatar/{profileId?}', [\App\Http\Controllers\System\UserController::class, 'removeAvatar'])->name('remove-avatar');
 
     // Protected routes that require the user to have completed the first login process
     Route::middleware(['first.login'])->group(function () {
+        Route::put('/reset-password/{userId}', [\App\Http\Controllers\System\AuthController::class, 'resetPassword'])->middleware('throttle:6,1')->name('reset-password');
+        Route::put('/set-user-status/{userId}', [\App\Http\Controllers\System\AuthController::class, 'setUserStatus'])->name('set-user-status');
         Route::get('/', [\App\Http\Controllers\HomeController::class, 'index'])->name('home');
         Route::get('/dashboard', [\App\Http\Controllers\HomeController::class, 'index'])->name('dashboard');
         Route::get('/profile', [\App\Http\Controllers\HomeController::class, 'profile'])->name('profile');
