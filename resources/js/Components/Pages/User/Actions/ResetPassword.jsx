@@ -9,11 +9,12 @@ import {
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
-import { router } from "@inertiajs/react";
+import { router, usePage } from "@inertiajs/react";
 
 const ResetPassword = ({ user, flash, errors, can, onSuccess, sx }) => {
     const [open, setOpen] = useState(false);
     const [btnDisabled, setBtnDisabled] = useState(false);
+    const isAdmin = usePage().props.auth?.user?.isAdmin;
 
     const toggleModal = () => {
         setOpen(!open);
@@ -24,7 +25,7 @@ const ResetPassword = ({ user, flash, errors, can, onSuccess, sx }) => {
 
         // submission here
         router.post(
-            `/reset-password/${user.id}`,
+            `/reset-password/${user.user_id}`,
             {
                 _method: "PUT",
                 forceFormData: true,
@@ -61,7 +62,7 @@ const ResetPassword = ({ user, flash, errors, can, onSuccess, sx }) => {
                 tooltip="Reset Password"
                 sx={sx}
                 onClick={toggleModal}
-                disabled={!canResetPassword}
+                disabled={!canResetPassword || (user.is_admin && !isAdmin)}
             />
 
             <CModal
@@ -73,8 +74,8 @@ const ResetPassword = ({ user, flash, errors, can, onSuccess, sx }) => {
             >
                 <form onSubmit={handleSubmit}>
                     <Typography gutterBottom>
-                        Are you sure you want to reset the password of{" "}
-                        <b>{user.name}</b>?
+                        Send a one-time password setup link to <b>{user.name}</b>?
+                        Their current password and sessions will no longer work.
                     </Typography>
 
                     <Box

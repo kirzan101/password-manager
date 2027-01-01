@@ -7,6 +7,7 @@ import {
 } from "@/Components";
 import { Autocomplete, Grid, Typography } from "@mui/material";
 import { useState } from "react";
+import { usePage } from "@inertiajs/react";
 
 const FormUser = ({
     form,
@@ -18,6 +19,9 @@ const FormUser = ({
     can,
     isReadonly = false,
 }) => {
+    const currentUser = usePage().props.auth?.user;
+    const canEditEmail = !form.id || currentUser?.isAdmin ||
+        String(form.id) === String(currentUser?.profile_id);
     const handleChange = (field) => (e) => {
         setForm((prev) => ({
             ...prev,
@@ -146,12 +150,15 @@ const FormUser = ({
                     value={form.user_group_id}
                     onChange={handleChange("user_group_id")}
                     error={!!errors.user_group_id}
-                    helperText={errors.user_group_id}
-                    options={userGroups.map((group) => ({
-                        value: group.id,
-                        label: group.name,
-                    }))}
-                    isReadonly={isReadonly}
+                    helperText={errors.user_group_id || (!currentUser?.isAdmin ? "Only administrators can assign groups." : "")}
+                    options={[
+                        { value: "", label: "No group" },
+                        ...userGroups.map((group) => ({
+                            value: group.id,
+                            label: group.name,
+                        })),
+                    ]}
+                    isReadonly={isReadonly || !currentUser?.isAdmin}
                 />
             </CFormGrid>
 
@@ -175,7 +182,7 @@ const FormUser = ({
                         })
                     }
                     error={!!errors.role_ids}
-                    helperText={errors.role_ids}
+                    helperText={errors.role_ids || (!currentUser?.isAdmin ? "Only administrators can assign roles." : "")}
                     options={roles.map((role) => ({
                         value: role.id,
                         label: role.name,
@@ -184,7 +191,7 @@ const FormUser = ({
                     isOptionEqualToValue={(option, value) =>
                         option.value === value.value
                     }
-                    isReadonly={isReadonly}
+                    isReadonly={isReadonly || !currentUser?.isAdmin}
                 />
             </CFormGrid>
 
@@ -209,8 +216,8 @@ const FormUser = ({
                     value={form.email}
                     onChange={handleChange("email")}
                     error={!!errors.email}
-                    helperText={errors.email}
-                    isReadonly={isReadonly}
+                    helperText={errors.email || (!canEditEmail ? "Only administrators can change another user's email." : !form.id ? "Optional; the user must provide an email on first login." : "")}
+                    isReadonly={isReadonly || !canEditEmail}
                 />
             </CFormGrid>
         </CFormRow>

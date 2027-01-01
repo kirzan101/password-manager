@@ -81,14 +81,20 @@ class UserController extends Controller
             ]);
         }
 
-        $userDTO = UserDTO::fromArray($request->all());
-        $profileDTO = ProfileDTO::fromArray($request->all());
+        abort_if(!$request->user()->is_admin &&
+            ($request->filled('user_group_id') || !empty($request->input('role_ids', []))), 403);
+
+        $userDTO = UserDTO::fromArray([
+            ...$request->validated(),
+            'password' => $request->validated('username'),
+        ]);
+        $profileDTO = ProfileDTO::fromArray($request->validated());
 
         $accountDTO = new AccountDTO(
             user: $userDTO,
             profile: $profileDTO,
             user_group_id: $request->input('user_group_id'),
-            role_ids: $request->input('role_ids', []),
+            role_ids: $request->input('role_ids') ?? [],
         );
 
         $registerResult = $this->manageAccount->register($accountDTO);
@@ -105,7 +111,7 @@ class UserController extends Controller
 
         $this->refreshCache(); // Refresh the cache after creating a new user   
 
-        return redirect()->back()->with($registerResult->status, $registerResult->message);
+        return redirect()->back()->with('success', 'User created. The initial password is the username.');
     }
 
     /**
@@ -126,19 +132,39 @@ class UserController extends Controller
             'profile_id' => 'required|integer|exists:profiles,id',
         ]);
 
-        $userDTO = UserDTO::fromArray($request->all());
-        $profileDTO = ProfileDTO::fromArray($request->all());
+        $user = User::with(['profile.profileUserGroup', 'profile.profileRoles'])->findOrFail($id);
+        abort_unless((string) $user->profile?->id === (string) $request->input('profile_id'), 404);
+        abort_if(!$request->user()->is_admin && $user->id !== $request->user()->id
+            && $user->email !== $request->input('email'), 403);
+        $existingGroupId = $user->profile->profileUserGroup?->user_group_id;
+        $existingRoleIds = $user->profile->profileRoles->pluck('role_id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+        $groupId = $request->input('user_group_id');
+        $roleIds = $request->input('role_ids') ?? [];
+
+        if (!$request->user()->is_admin) {
+            $groupId = $request->has('user_group_id') ? $groupId : $existingGroupId;
+            $roleIds = $request->has('role_ids') ? $roleIds : $existingRoleIds;
+            $requestedRoleIds = collect($roleIds)->map(fn ($id) => (int) $id)->sort()->values()->all();
+            abort_if((string) $groupId !== (string) $existingGroupId || $requestedRoleIds !== $existingRoleIds, 403);
+        }
+        $userDTO = UserDTO::fromArray([
+            ...$request->validated(),
+            'status' => $user->status,
+            'is_admin' => (bool) $user->is_admin,
+            'is_first_login' => (bool) $user->is_first_login,
+        ]);
+        $profileDTO = ProfileDTO::fromArray($request->validated());
         $profileDTO = $profileDTO->withUser($id);
 
         $accountDTO = new AccountDTO(
             user: $userDTO,
             profile: $profileDTO,
-            user_group_id: $request->input('user_group_id'),
-            role_ids: $request->input('role_ids', []),
+            user_group_id: $groupId,
+            role_ids: $roleIds,
         );
 
         $profileId = $request->input('profile_id');
-        $updateResult = $this->manageAccount->updateUserProfile($accountDTO, $profileId);
+        $updateResult = $this->manageAccount->updateUserProfile($accountDTO, $profileId, (bool) $request->user()->is_admin);
 
         if ($updateResult->status === Helper::ERROR) {
             return Inertia::render('Error', [
@@ -262,6 +288,7 @@ class UserController extends Controller
      */
     public function updateBasicProfile(Request $request, ?int $profileId = null)
     {
+        abort_if($profileId !== null && $profileId !== $this->currentUser->getProfileId(), 403);
         // validate the incoming request data
         $request->validate([
             'nickname' => 'nullable|string|max:30',
@@ -276,8 +303,8 @@ class UserController extends Controller
             'position' => $request->input('position'),
             'contact_numbers' => $request->input('contact_numbers') ?? [],
             'email' => $request->input('email') ?? Auth::user()->email,
-            'user_id' => $request->input('user_id') ?? $this->currentUser->getUserId(),
-            'profile_id' => $profileId ?? $this->currentUser->getProfileId(),
+            'user_id' => $this->currentUser->getUserId(),
+            'profile_id' => $this->currentUser->getProfileId(),
         ]);
 
         $updateResult = $this->manageAccount->updateBasicProfile($basicProfileDTO);

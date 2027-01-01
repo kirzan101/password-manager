@@ -17,6 +17,7 @@ use App\Traits\DetectsSoftDeletesTrait;
 use App\Traits\EnsureDataTrait;
 use App\Traits\EnsureSuccessTrait;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Arr;
 
 class ActivityLoggerService implements ActivityLoggerInterface
 {
@@ -48,6 +49,14 @@ class ActivityLoggerService implements ActivityLoggerInterface
         'new_password',
         'confirm_password',
         'secret',
+        'token',
+        'api_token',
+        'remember_token',
+    ];
+
+    private const CREDENTIAL_LOG_FIELDS = [
+        'id', 'credential_id', 'credential_access_id', 'profile_id',
+        'user_group_id', 'access_level', 'is_favorite',
     ];
 
     /**
@@ -69,23 +78,27 @@ class ActivityLoggerService implements ActivityLoggerInterface
     ): StandardResponse {
         try {
             $status = $result->status;
-            $message = $result->message;
+            $message = $module === 'credentials' && $status === Helper::ERROR
+                ? 'Credential action failed.'
+                : $result->message;
             $old_properties = $request->input('old_properties');
 
             if (!is_null($old_properties) && is_array($old_properties)) {
-                // remove _token, _method, passwords & password_confirmation in old_properties if they exist
-                $old_properties = \Illuminate\Support\Arr::except(
-                    $old_properties,
-                    self::EXCLUDED_FIELDS
-                );
+                $old_properties = $module === 'credentials'
+                    ? $this->credentialLogFields($old_properties)
+                    : $this->removeSensitiveFields($old_properties);
             }
+
+            $properties = $module === 'credentials'
+                ? $this->credentialLogFields($request->all())
+                : $this->removeSensitiveFields($request->except(self::EXCLUDED_FIELDS));
 
             $activityLogDTO = ActivityLogDTO::fromArray([
                 'module' => $module,
                 'description' => $message,
                 'status' => $status,
                 'type' => $type,
-                'properties' => $request->except(self::EXCLUDED_FIELDS),
+                'properties' => $properties,
                 'old_properties' => $old_properties,
                 'processed_by' => $processedBy,
             ]);
@@ -102,5 +115,31 @@ class ActivityLoggerService implements ActivityLoggerInterface
             $code = $this->httpCode($th);
             return StandardResponse::error($code, Helper::ERROR, $th->getMessage());
         }
+    }
+
+    private function credentialLogFields(array $data): array
+    {
+        return array_filter(
+            Arr::only($data, self::CREDENTIAL_LOG_FIELDS),
+            fn ($value, $key) => match ($key) {
+                'access_level' => in_array($value, Helper::CREDENTIAL_ACCESS_LEVELS, true),
+                'is_favorite' => is_bool($value) || in_array($value, [0, 1, '0', '1'], true),
+                default => is_int($value) || (is_string($value) && ctype_digit($value)),
+            },
+            ARRAY_FILTER_USE_BOTH,
+        );
+    }
+
+    private function removeSensitiveFields(array $data): array
+    {
+        $data = Arr::except($data, self::EXCLUDED_FIELDS);
+
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = $this->removeSensitiveFields($value);
+            }
+        }
+
+        return $data;
     }
 }

@@ -13,6 +13,7 @@ use App\Traits\HttpErrorCodeTrait;
 use App\Traits\ReturnModelCollectionTrait;
 use App\Traits\ReturnModelTrait;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class UserService implements UserInterface
 {
@@ -37,7 +38,7 @@ class UserService implements UserInterface
             return DB::transaction(function () use ($userDTO) {
 
                 $userData = $userDTO->toArray(includePassword: true);
-                $userData['password'] = bcrypt($userData['password']); // Hash the password here!
+                $userData['password'] = bcrypt($userData['password'] ?? Str::random(64));
                 $user = $this->base->store(User::class, $userData);
 
                 return ModelResponse::success(201, Helper::SUCCESS, 'User created successfully!', $user, $user->id);

@@ -88,6 +88,7 @@ class CredentialController extends Controller
         $result = $this->credential->storeNewCredential($manageCredentialDTO);
 
         // Log the activity
+        $request->merge(['credential_id' => $result->lastId]);
         $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'store');
 
         return $this->returnMessage($result);
@@ -98,15 +99,8 @@ class CredentialController extends Controller
      */
     public function update(CredentialFormRequest $request, int $id)
     {
-        // Verify if the current user has permission to update
-        if (Gate::denies('update', new Credential())) {
-            return Inertia::render('Error', [
-                'code' => 403,
-                'message' => 'You do not have permission to update this credential.'
-            ]);
-        }
-
         $existing = Credential::findOrFail($id);
+        Gate::authorize('update', $existing);
 
         // A blank secret keeps the stored one
         $manageCredentialDTO = ManageCredentialDTO::fromArray([
@@ -123,6 +117,7 @@ class CredentialController extends Controller
         $result = $this->credential->updateCredential($manageCredentialDTO, $id);
 
         // Log the activity
+        $request->merge(['credential_id' => $id]);
         $this->activityLogger->addLog($result, $request, self::MODULE_NAME, 'update');
 
         return $this->returnMessage($result);
@@ -133,13 +128,8 @@ class CredentialController extends Controller
      */
     public function destroy(int $id)
     {
-        // Verify if the current user has permission to delete
-        if (Gate::denies('delete', new Credential())) {
-            return Inertia::render('Error', [
-                'code' => 403,
-                'message' => 'You do not have permission to delete this credential.'
-            ]);
-        }
+        $credential = Credential::findOrFail($id);
+        Gate::authorize('delete', $credential);
 
         $result = $this->credential->deleteCredential($id);
 
@@ -159,13 +149,8 @@ class CredentialController extends Controller
      */
     public function updateSecret(Request $request, int $credentialId)
     {
-        // Verify if the current user has permission to update the secret
-        if (Gate::denies('update', new Credential())) {
-            return Inertia::render('Error', [
-                'code' => 403,
-                'message' => 'You do not have permission to update this credential.'
-            ]);
-        }
+        $credential = Credential::findOrFail($credentialId);
+        Gate::authorize('update', $credential);
 
         $request->validate([
             'secret' => ['required', 'string'],

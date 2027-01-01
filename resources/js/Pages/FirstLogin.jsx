@@ -31,6 +31,7 @@ const FirstLogin = ({ flash, errors }) => {
 
     const [btnDisabled, setBtnDisabled] = useState(false);
     const [form, setForm] = useState({
+        email: user.email || "",
         password: "",
         password_confirmation: "",
     });
@@ -106,7 +107,7 @@ const FirstLogin = ({ flash, errors }) => {
                         </Typography>
 
                         <Typography variant="h5" sx={{ mt: 2 }}>
-                            First Login - Update Your Password
+                            First Login - Set Up Your Account
                         </Typography>
 
                         {/* <Typography variant="body2" sx={{ mt: 3 }}>
@@ -153,7 +154,7 @@ const FirstLogin = ({ flash, errors }) => {
                             fontWeight="italic"
                             sx={{ mt: 1 }}
                         >
-                            Please Update Your Password
+                            Please update your email and password
                         </Typography>
 
                         {errors.error && (
@@ -162,7 +163,18 @@ const FirstLogin = ({ flash, errors }) => {
                             </CAlertError>
                         )}
 
-                        <form className="mt-2" onSubmit={handleSubmit}>
+                        <form className="mt-2" onSubmit={handleSubmit} style={{ width: "100%" }}>
+                            <CTextField
+                                id="email"
+                                label="Email"
+                                type="email"
+                                autoComplete="email"
+                                sx={{ mt: 2 }}
+                                value={form.email}
+                                onChange={handleChange("email")}
+                                error={!!errors.email}
+                                helperText={errors.email}
+                            />
                             <CPasswordField
                                 id="new-password"
                                 fullWidth
@@ -172,7 +184,7 @@ const FirstLogin = ({ flash, errors }) => {
                                 onChange={handleChange("password")}
                                 error={!!errors.password}
                                 helperText={errors.password}
-                                autoComplete="current-password"
+                                autoComplete="new-password"
                             />
 
                             <CPasswordField
@@ -184,7 +196,7 @@ const FirstLogin = ({ flash, errors }) => {
                                 onChange={handleChange("password_confirmation")}
                                 error={!!errors.password_confirmation}
                                 helperText={errors.password_confirmation}
-                                autoComplete="current-password"
+                                autoComplete="new-password"
                             />
 
                             <CButton
@@ -227,7 +239,7 @@ const FirstLogin = ({ flash, errors }) => {
                                 loadingPosition="start"
                                 type="submit"
                             >
-                                UPDATE PASSWORD
+                                COMPLETE SETUP
                             </CButton>
 
                             <CButton

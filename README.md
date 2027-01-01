@@ -17,6 +17,12 @@ Built for rapid development with clean architecture, SOLID principles, and the R
 -   Credentials can be assigned an optional group in the add/edit form. Group names are trimmed and stored in lowercase; existing credentials without a group appear under Ungrouped. Switch between individual and grouped views on the Credentials page.
 -   Use the star on a credential card to manage personal favorites, including credentials shared through a user group. The favorite migration preserves existing favorites for credential owners with direct access; rolling it back discards group and non-owner favorites.
 -   The home page shows up to three personal favorites, with controls to copy credential details or the secret. The accessible credentials API accepts `is_favorite=1` to return only the current user's favorites before pagination.
+-   New accounts can be created without an email. Their initial password is the username; users must provide an email and change their password at first login. This predictable password is insecure: restrict access until setup is complete and communicate account details separately through a secure channel.
+-   Administrator-initiated password resets require an account email and use a one-time email link. Configure a real `MAIL_MAILER`, sender address, and trusted HTTPS `APP_URL`; log, array, and failover mail transports cannot send these links. Clear cached Laravel configuration after deployment.
+-   Password resets and account deactivation invalidate existing sessions. Existing sessions are signed out once after deploying these changes.
+-   Run migrations when deploying the nullable-email change. Rolling it back requires all accounts to have an email.
+-   Only administrators can assign users to roles or groups. Other users with account-creation permission can create unassigned accounts for an administrator to configure.
+-   Credential activity logs contain only access-related identifiers and levels, not credential content. Telescope collection is disabled because its watchers can record secrets. Review and securely remove previously collected sensitive activity logs, Telescope records, and backups according to your retention policy.
 
 ---
 

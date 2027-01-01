@@ -30,7 +30,8 @@ class CredentialPolicy extends BasePolicy
      */
     public function update(User $user, Credential $credential): bool
     {
-        return $this->canDo($user, Helper::ACTION_TYPE_UPDATE, $credential);
+        return $this->canDo($user, Helper::ACTION_TYPE_UPDATE, $credential)
+            && $this->manageAccess($user, $credential);
     }
 
     /**
@@ -38,7 +39,9 @@ class CredentialPolicy extends BasePolicy
      */
     public function delete(User $user, Credential $credential): bool
     {
-        return $this->canDo($user, Helper::ACTION_TYPE_DELETE, $credential);
+        return $user->is_admin || $this->isOwner($user, $credential) ||
+            ($this->canDo($user, Helper::ACTION_TYPE_DELETE, $credential)
+                && $this->hasEditableAccess($user, $credential));
     }
 
     /**
@@ -79,6 +82,16 @@ class CredentialPolicy extends BasePolicy
 
         $profile = $user->profile;
         if (!$profile || !$this->canDo($user, Helper::ACTION_TYPE_UPDATE, $credential)) {
+            return false;
+        }
+
+        return $this->hasEditableAccess($user, $credential);
+    }
+
+    private function hasEditableAccess(User $user, Credential $credential): bool
+    {
+        $profile = $user->profile;
+        if (!$profile) {
             return false;
         }
 

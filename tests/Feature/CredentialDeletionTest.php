@@ -7,12 +7,43 @@ use App\Data\StandardResponse;
 use App\Interfaces\ActivityLoggerInterface;
 use App\Interfaces\ManageCredentialInterface;
 use App\Models\User;
+use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\MySqlConnection;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CredentialDeletionTest extends TestCase
 {
+    private $originalResolver;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $connection = new class extends MySqlConnection {
+            public function __construct()
+            {
+                parent::__construct(null, 'test', '', []);
+            }
+
+            public function select($query, $bindings = [], $useReadPdo = true)
+            {
+                return [(object) ['id' => 42, 'owner_profile_id' => 7]];
+            }
+        };
+        $resolver = Mockery::mock(ConnectionResolverInterface::class);
+        $resolver->shouldReceive('connection')->andReturn($connection);
+        $this->originalResolver = Model::getConnectionResolver();
+        Model::setConnectionResolver($resolver);
+    }
+
+    protected function tearDown(): void
+    {
+        Model::setConnectionResolver($this->originalResolver);
+        parent::tearDown();
+    }
+
     #[DataProvider('deletionResults')]
     public function test_deletion_returns_the_service_result(ModelResponse $result): void
     {

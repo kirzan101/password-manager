@@ -9,6 +9,7 @@ class FirstLoginChangePasswordDTO extends BaseDTO
      */
     public function __construct(
         public readonly string $password,
+        public readonly string $email,
         public readonly ?int $profile_id,
     ) {}
 

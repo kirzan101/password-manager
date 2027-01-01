@@ -31,11 +31,11 @@ class CredentialFormRequest extends FormRequest
     public function authorize(): bool
     {
         $user = $this->user();
-        $routeParam = $this->route('credentials');
+        $routeParam = $this->route('credential');
 
         // If the route parameter is numeric, treat it as an existing model (update)
         if (is_numeric($routeParam)) {
-            $model = Credential::find($routeParam);
+            $model = Credential::findOrFail($routeParam);
             return $user->can(Helper::ACTION_TYPE_UPDATE, $model);
         }
 

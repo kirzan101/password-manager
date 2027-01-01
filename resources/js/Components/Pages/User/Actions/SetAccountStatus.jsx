@@ -33,7 +33,7 @@ const SetAccountStatus = ({ user, flash, errors, can, onSuccess, sx }) => {
 
         // submission here
         router.post(
-            `/set-user-status/${user.id}`,
+            `/set-user-status/${user.user_id}`,
             {
                 _method: "PUT",
                 forceFormData: true,
